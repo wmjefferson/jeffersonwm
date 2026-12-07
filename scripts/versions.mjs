@@ -7,6 +7,7 @@ const dotcomsRoot = path.resolve(repoRoot, '..');
 const versionsManifestPath = path.join(repoRoot, 'apps', 'jeffersonwm', 'versions.json');
 
 const apps = [
+  monorepoApp('Tylion', 'tylion'),
   monorepoApp('Aphelion', 'aphelion'),
   monorepoApp('Billionaire', 'billionaire'),
   monorepoApp('JeffersonWM', 'jeffersonwm'),
@@ -20,6 +21,7 @@ const apps = [
   monorepoApp('Bullion', 'bullion'),
   monorepoApp('I Went to City', 'iwenttocity'),
   monorepoApp('Scallions', 'scallions'),
+  monorepoApp('Gazillions', 'gazillions'),
   standaloneApp('Auth / Multimillion', 'auth-jeffersonwm', 'auth'),
   standaloneApp('Copy', 'copy'),
   standaloneApp('Dooky Detective', 'dookydetective'),

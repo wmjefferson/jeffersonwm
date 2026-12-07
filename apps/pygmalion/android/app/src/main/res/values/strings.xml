@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Pygmalion</string>
+    <string name="alarm_channel_name">Pygmalion TV Alarm</string>
+    <string name="alarm_channel_desc">Google TV wake-up alarms</string>
+</resources>

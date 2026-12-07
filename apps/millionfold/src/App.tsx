@@ -341,7 +341,7 @@ export default function App() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Left Panel */}
-        <div className="w-[320px] shrink-0 border-r-[3px] border-black bg-[#F0F0F0]">
+        <div className="w-[576px] shrink-0 border-r-[3px] border-black bg-[#F0F0F0]">
           <LeftPanel
             rules={rules}
             setRules={setRules}

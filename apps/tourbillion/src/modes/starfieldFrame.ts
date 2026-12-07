@@ -10,6 +10,7 @@ interface RenderStarfieldFrameOptions {
   trail: number;
   multicolor: boolean;
   hue: number;
+  timeMs: number;
 }
 
 export function renderStarfieldFrame({
@@ -22,13 +23,17 @@ export function renderStarfieldFrame({
   trail,
   multicolor,
   hue,
+  timeMs,
 }: RenderStarfieldFrameOptions) {
   const clearAlpha = Math.max(0.05, 0.8 - (trail * 0.75));
   ctx.fillStyle = `rgba(0, 0, 0, ${clearAlpha})`;
   ctx.fillRect(0, 0, width, height);
 
-  const centerX = width / 2;
-  const centerY = height / 2;
+  // Keep the vanishing point within the middle third, using two different
+  // gentle rhythms so the path continuously explores the whole center area.
+  const elapsedSeconds = timeMs / 1000;
+  const centerX = width * (0.5 + Math.sin(elapsedSeconds * 0.19) / 6);
+  const centerY = height * (0.5 + Math.sin(elapsedSeconds * 0.13 + Math.PI / 3) / 6);
 
   stars.forEach((star) => {
     star.z -= speed;

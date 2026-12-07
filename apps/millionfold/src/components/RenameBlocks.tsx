@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { RuleBlock } from '../App';
+import HoverHint from './HoverHint';
 
 interface Props {
   rules: RuleBlock[];
@@ -126,6 +127,7 @@ export default function RenameBlocks({ rules, setRules }: Props) {
                       className="border-[2px] border-black px-1 py-0.5 text-xs font-sans focus:outline-none bg-white"
                       value={rule.value}
                       onChange={e => updateRule(rule.id, { value: e.target.value })}
+                      title="Choose how the image date is written in the filename."
                     >
                       <option value="YYYY-MM-DD">YYYY-MM-DD</option>
                       <option value="YYYYMMDD">YYYYMMDD</option>
@@ -143,6 +145,7 @@ export default function RenameBlocks({ rules, setRules }: Props) {
                         className="border-[2px] border-black px-2 py-0.5 text-sm font-sans focus:outline-none w-16"
                         value={rule.value}
                         onChange={e => updateRule(rule.id, { value: e.target.value })}
+                        title="Choose the first number used by this sequence block."
                       />
                     </div>
                     <div className="flex flex-col gap-0.5">
@@ -151,6 +154,7 @@ export default function RenameBlocks({ rules, setRules }: Props) {
                         className="border-[2px] border-black px-1 py-0.5 text-xs font-sans focus:outline-none bg-white"
                         value={rule.padding ?? 3}
                         onChange={e => updateRule(rule.id, { padding: Number(e.target.value) })}
+                        title="Choose how many digits are reserved for each sequence number."
                       >
                         {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n}</option>)}
                       </select>
@@ -175,13 +179,20 @@ export default function RenameBlocks({ rules, setRules }: Props) {
         <div className="font-archivo text-[9px] uppercase tracking-widest text-[#888] mb-2">Add rule block</div>
         <div className="grid grid-cols-2 gap-[-2px]">
           {(['text', 'date', 'sequence', 'original'] as RuleBlock['type'][]).map(type => (
-            <button
+            <HoverHint key={type} hint={
+              type === 'text' ? 'Add fixed text wherever this block appears in the filename.'
+                : type === 'date' ? 'Add the image date using a selected date format.'
+                  : type === 'sequence' ? 'Add an incrementing number for each processed file.'
+                    : 'Add the image filename without its extension.'
+            }>
+              <button
               key={type}
               onClick={() => addRule(type)}
               className="border-[2px] border-black bg-white px-2 py-1.5 font-archivo text-[11px] font-bold uppercase tracking-wider hover:bg-black hover:text-white transition-colors mb-[-2px]"
             >
               + {type === 'original' ? 'Original Name' : type}
-            </button>
+              </button>
+            </HoverHint>
           ))}
         </div>
       </div>

@@ -12,6 +12,7 @@ const deployConfigPath = path.join(repoRoot, '.vscode', 'sftp.json');
 const actionsVersioningPath = '\\\\JEFFERSHIZZLE-D\\Dotcoms E\\other\\actions\\versioning.md';
 const versionsManifestPath = path.join(repoRoot, 'apps', 'jeffersonwm', 'versions.json');
 const appRegistry = {
+  tylion: monorepoApp('Tylion', 'tylion'),
   aphelion: monorepoApp('Aphelion', 'aphelion'),
   billionaire: monorepoApp('Billionaire', 'billionaire'),
   bill: monorepoApp('Billionaire', 'billionaire'),
@@ -47,6 +48,8 @@ const appRegistry = {
   scallions: monorepoApp('Scallions', 'scallions'),
   scallion: monorepoApp('Scallions', 'scallions'),
   scall: monorepoApp('Scallions', 'scallions'),
+  gazillions: monorepoApp('Gazillions', 'gazillions'),
+  gaz: monorepoApp('Gazillions', 'gazillions'),
 };
 
 function monorepoApp(label, slug, key = slug) {
@@ -245,7 +248,7 @@ async function main() {
   const current = readFileSync(actionsVersioningPath, 'utf8');
   writeFileSync(actionsVersioningPath, appendBuildEntry(current, appConfig.label, entry), 'utf8');
   updatePublicVersions(appConfig, version, timestamp);
-  syncVersionsManifestToHost();
+  if (!args['local-only']) syncVersionsManifestToHost();
   console.log(`Logged ${appConfig.label} v${version} build to ${actionsVersioningPath}`);
   console.log(`Updated versions manifest: ${versionsManifestPath}`);
 }

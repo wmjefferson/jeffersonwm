@@ -1,0 +1,27 @@
+{
+  "name": "pygmalion",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "server": "tsx server.ts",
+    "build": "tsc --noEmit && node ..\\..\\scripts\\finish-stamp.mjs --label \"build\"",
+    "lint": "tsc --noEmit && node ..\\..\\scripts\\finish-stamp.mjs --label \"lint\"",
+    "version:patch": "npm version patch --no-git-tag-version && node ..\\..\\scripts\\finish-stamp.mjs --label \"version:patch\"",
+    "version:minor": "npm version minor --no-git-tag-version && node ..\\..\\scripts\\finish-stamp.mjs --label \"version:minor\"",
+    "version:major": "npm version major --no-git-tag-version && node ..\\..\\scripts\\finish-stamp.mjs --label \"version:major\""
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "tsx": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.3.0",
+    "typescript": "~5.9.2"
+  }
+}

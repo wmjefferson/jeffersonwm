@@ -128,6 +128,7 @@ function isJeffersonwmRootSupportFile(relativePath) {
       relativePath === '.htaccess' ||
       relativePath === '404.html' ||
       relativePath === 'about-for-ai.md' ||
+      relativePath === 'analytics-consent.js' ||
       relativePath === 'llms.txt' ||
       relativePath === 'robots.txt' ||
       relativePath === 'sitemap.xml' ||

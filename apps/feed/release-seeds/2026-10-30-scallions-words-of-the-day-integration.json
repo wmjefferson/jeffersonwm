@@ -1,0 +1,9 @@
+{
+  "secret": "the-feed-secret",
+  "title": "Scallions — Words of the Day integration",
+  "content": "<p><strong>Scallions</strong> received a major vocabulary update tonight, expanding beyond California seasonal produce and sports calendars to incorporate daily words of the day directly into its rotating typographic list.</p><p>Key changes:</p><ul><li><strong>Unified Alphabetical Order:</strong> Today's live words of the day (from <em>Dictionary.com</em>, <em>Merriam-Webster</em>, <em>The New York Times</em>, <em>Wiktionary</em>, <em>Vocabulary.com</em>, and <em>Wordnik</em>) now interleave seamlessly in alphabetical order with seasonal fruits, vegetables, holidays, and moon phases.</li><li><strong>Curated Typographic Presentation:</strong> Every word is assigned a randomized typeface from the platform font pool on load, preserving the core Scallions aesthetic.</li><li><strong>Focused Modal & Direct Source Link:</strong> Clicking any word opens the Scallions modal showing the term in clean title typography with a direct link on the publisher name to that publication's Word of the Day page.</li><li><strong>Calmer Homepage Widget:</strong> The daily-word links and font-refresh line were removed from the JeffersonWM home widget, shifting vocabulary discovery entirely to Scallions while leaving the homepage widget focused on greeting, location, time, and weather.</li><li><strong>Responsive 15-Minute Cache:</strong> The platform backend replaced its 24-hour day-lock with a rolling 15-minute TTL, ensuring Scallions reflects the live words as soon as publishers roll over.</li></ul><p>Explore the updated list live at <a href=\"https://jeffersonwm.com/scallions/\">jeffersonwm.com/scallions</a>.</p>",
+  "url": "https://jeffersonwm.com/scallions/",
+  "source": "manual",
+  "external_id": "scallions-words-of-the-day-2026-10-30",
+  "created_at": "2026-10-30 21:30:00"
+}

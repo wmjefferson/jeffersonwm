@@ -1,0 +1,9 @@
+{
+  "secret": "the-feed-secret",
+  "title": "Project Activity layout and daily-word source polish",
+  "content": "<p>This was a small JeffersonWM maintenance pass focused on keeping public utility pages readable while making the home widget's daily-word line more useful and accountable.</p><p>What changed:</p><ul><li><strong>Project Activity stays legible:</strong> the status table now has a practical minimum width and fixed equal service/status pairs, so narrow browser views scroll cleanly instead of compressing labels into each other.</li><li><strong>Daily words stay simple:</strong> the widget now includes the New York Times Learning Network feed and optional Wordnik Word of the Day support. Home shows only retrieved words, not repeated provider names, and quietly omits a source when it has no word available.</li><li><strong>Sources are visible in one place:</strong> the Privacy page now carries a consolidated Word of the Day attribution block for Dictionary.com, Merriam-Webster, the New York Times Learning Network, Wiktionary, Vocabulary.com, and Wordnik. Wordnik remains server-key-only, with its API key kept out of the public build.</li></ul><p>The larger direction remains deliberately incremental: small cross-site improvements, clear public pages, and source-specific responsibilities kept out of the visual foreground.</p>",
+  "url": "https://jeffersonwm.com/project-activity/",
+  "source": "manual",
+  "external_id": "project-activity-widget-word-sources-2026-10-30",
+  "created_at": "2026-10-30 19:44:51"
+}

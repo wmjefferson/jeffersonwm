@@ -1,0 +1,13 @@
+{
+  "name": "gazillions",
+  "version": "0.2.0",
+  "description": "Chrome/Edge image-intake and queueing extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check background.js page-context.js queue.js",
+    "build": "npm run check && node scripts/pack.mjs",
+    "pack": "node scripts/pack.mjs",
+    "version": "node scripts/sync-manifest.mjs"
+  }
+}

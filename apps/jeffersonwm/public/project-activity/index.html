@@ -33,14 +33,7 @@
         }
       }
     </script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-V3NQ37RBWY"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-V3NQ37RBWY');
-    </script>
+    <script defer src="/analytics-consent.js" data-ga-measurement-id="G-V3NQ37RBWY" data-consent-target="analytics-consent"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -871,6 +864,7 @@
       <a class="personal-link" href="/">Home</a>
       <a class="personal-link" href="/account/">Account</a>
       <a class="personal-link" href="https://wmjefferson.com" target="_blank" rel="noopener noreferrer">William Jefferson</a>
+      <div id="analytics-consent"></div>
     </div>
 
     <script>
@@ -905,6 +899,8 @@
       const widgetSourceMeta = document.getElementById("widget-source-meta");
       const widgetSourceList = document.getElementById("widget-source-list");
       const REPORTS = [
+        { title: "Antigravity - October 2026 - Platform Development Report", path: "reports/2026-10-antigravity-report.md" },
+        { title: "Codex - October 2026 - Platform Development Report", path: "reports/2026-10-codex-report.md" },
         { title: "Codex - September 2026 - Thread Report", path: "reports/2026-09-codex-report.md" },
         { title: "Antigravity - September 2026 - Platform Development Report", path: "reports/2026-09-antigravity-report.md" },
         { title: "Codex - August 2026 - Thread Report", path: "reports/2026-08-codex-report.md" },
@@ -941,8 +937,10 @@
       const fallbackWordSources = [
         { key: "dictionary", label: "Dictionary.com", fallbackHref: "https://www.dictionary.com/word-of-the-day" },
         { key: "merriam", label: "Merriam-Webster", fallbackHref: "https://www.merriam-webster.com/word-of-the-day" },
+        { key: "nyt", label: "New York Times", fallbackHref: "https://www.nytimes.com/column/learning-word-of-the-day" },
         { key: "wiktionary", label: "Wiktionary", fallbackHref: "https://en.wiktionary.org/wiki/Wiktionary:Word_of_the_day" },
         { key: "vocabulary", label: "Vocabulary.com", fallbackHref: "https://www.vocabulary.com/word-of-the-day/" },
+        { key: "wordnik", label: "Wordnik", fallbackHref: "https://www.wordnik.com/" },
       ];
 
       function apiUrl(path) {
@@ -1415,7 +1413,7 @@
             <div class="widget-source-topline">
               <a class="widget-source-label" href="${escapeHtml(source.href || source.fallbackHref || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a>
               <span class="status-pill service-status status-${source.ok ? "online" : "reachable"}">${source.ok ? "Live" : "Fallback"}</span>
-              <span class="widget-source-word">${escapeHtml(source.display || source.label)}</span>
+              <span class="widget-source-word">${escapeHtml(source.word || source.display || source.label)}</span>
             </div>
             <div class="widget-source-note">${escapeHtml(source.note || "No source note available.")}</div>
           </li>

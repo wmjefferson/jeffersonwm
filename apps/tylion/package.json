@@ -1,0 +1,43 @@
+{
+  "name": "tylion",
+  "version": "0.2.4",
+  "private": true,
+  "type": "module",
+  "description": "A standalone file library backed by Backblaze B2",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "server": "tsx backend/src/server.ts",
+    "start": "node backend/dist/server.js",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p backend/tsconfig.json",
+    "test": "tsx --test backend/test/*.test.ts",
+    "check": "npm run typecheck && npm test && npm run build",
+    "package": "node scripts/package.mjs",
+    "buildlog": "node scripts/jefferson.mjs build",
+    "jeffvers": "node scripts/jefferson.mjs log",
+    "version:patch": "node scripts/jefferson.mjs patch",
+    "version:minor": "node scripts/jefferson.mjs minor",
+    "version:major": "node scripts/jefferson.mjs major"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1175.0",
+    "@aws-sdk/s3-request-presigner": "3.1175.0",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

@@ -114,8 +114,10 @@ type WidgetProviderType = 'scrape' | 'rss' | 'api' | 'photo';
 type WidgetWordSourceKey =
   | 'dictionary'
   | 'merriam'
+  | 'nyt'
   | 'wiktionary'
   | 'vocabulary'
+  | 'wordnik'
   | 'datamuse'
   | 'loc'
   | 'ols4'
@@ -173,8 +175,10 @@ const fallbackFonts: WidgetFont[] = [
 const fallbackWords: WidgetWords = {
   dictionary: 'Dictionary.com',
   merriam: 'Merriam-Webster',
+  nyt: 'New York Times',
   wiktionary: 'Wiktionary',
   vocabulary: 'Vocabulary.com',
+  wordnik: 'Wordnik',
   datamuse: 'Datamuse',
   loc: 'Library of Congress',
   ols4: 'OLS4',
@@ -202,6 +206,11 @@ const widgetWordSourceDefinitions = {
     providerType: 'rss',
     hrefForWord: (word: string) => `https://www.merriam-webster.com/dictionary/${encodeURIComponent(word)}`,
   },
+  nyt: {
+    label: 'New York Times',
+    fallbackHref: 'https://www.nytimes.com/column/learning-word-of-the-day',
+    providerType: 'rss',
+  },
   wiktionary: {
     label: 'Wiktionary',
     fallbackHref: 'https://en.wiktionary.org/wiki/Wiktionary:Word_of_the_day',
@@ -213,6 +222,12 @@ const widgetWordSourceDefinitions = {
     fallbackHref: 'https://www.vocabulary.com/word-of-the-day/',
     providerType: 'scrape',
     hrefForWord: (word: string) => `https://www.vocabulary.com/dictionary/${encodeURIComponent(word)}`,
+  },
+  wordnik: {
+    label: 'Wordnik',
+    fallbackHref: 'https://www.wordnik.com/',
+    providerType: 'api',
+    hrefForWord: (word: string) => `https://www.wordnik.com/words/${encodeURIComponent(word)}`,
   },
   // Paused extra daily-discovery sources. Keep commented for easy re-enable later.
   /*
@@ -482,12 +497,13 @@ function buildSourcePayload(
   checkedAt: string,
 ) {
   const source = widgetWordSourceDefinitions[key];
+  const hrefForWord = 'hrefForWord' in source ? source.hrefForWord : undefined;
   return {
     key,
     label: source.label,
     word: health.word,
-    display: health.word || source.label,
-    href: health.href || (health.word && source.hrefForWord ? source.hrefForWord(health.word) : source.fallbackHref),
+    display: health.word ? `${source.label}: ${health.word}` : source.label,
+    href: health.href || (health.word && hrefForWord ? hrefForWord(health.word) : source.fallbackHref),
     fallbackHref: source.fallbackHref,
     providerType: source.providerType,
     ok: health.ok,
@@ -567,6 +583,46 @@ async function fetchMerriamSource({ fetchOptions }: WidgetSourceFetchContext): P
   }
 }
 
+async function fetchNytSource({ fetchOptions }: WidgetSourceFetchContext): Promise<WidgetSourceHealth> {
+  try {
+    const response = await fetch(
+      'https://www.nytimes.com/svc/collections/v1/publish/www.nytimes.com/column/learning-word-of-the-day/rss.xml',
+      fetchOptions,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const xml = await response.text();
+    const firstItem = xml.match(/<item>([\s\S]*?)<\/item>/i)?.[1];
+    const titleMatch = firstItem?.match(/<title>\s*(?:<!\[CDATA\[)?\s*Word of the Day:\s*(.*?)(?:\]\]>)?\s*<\/title>/i);
+    const linkMatch = firstItem?.match(/<link>\s*(.*?)\s*<\/link>/i);
+    const word = normaliseSourceText(titleMatch?.[1] || '');
+
+    if (!word) {
+      return {
+        ok: false,
+        note: 'New York Times responded, but no Word of the Day title matched the RSS item.',
+        word: null,
+      };
+    }
+
+    return {
+      ok: true,
+      note: 'Live word loaded from the official New York Times Word of the Day RSS feed.',
+      word,
+      href: linkMatch?.[1]?.trim() || null,
+    };
+  } catch (error) {
+    console.error('New York Times WOTD fetch failed:', error);
+    return {
+      ok: false,
+      note: 'New York Times RSS request failed; using fallback label.',
+      word: null,
+    };
+  }
+}
+
 async function fetchWiktionarySource({ fetchOptions }: WidgetSourceFetchContext): Promise<WidgetSourceHealth> {
   try {
     const response = await fetch('https://en.wiktionary.org/w/api.php?action=featuredfeed&feed=wotd&format=xml', fetchOptions);
@@ -634,6 +690,49 @@ async function fetchVocabularySource({ fetchOptions }: WidgetSourceFetchContext)
     return {
       ok: false,
       note: 'Vocabulary.com request failed; using fallback label.',
+      word: null,
+    };
+  }
+}
+
+async function fetchWordnikSource({ fetchOptions }: WidgetSourceFetchContext): Promise<WidgetSourceHealth> {
+  const apiKey = String(process.env.WORDNIK_API_KEY || '').trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      note: 'Wordnik API key is not configured; using fallback label.',
+      word: null,
+    };
+  }
+
+  try {
+    const url = new URL('https://api.wordnik.com/v4/words.json/wordOfTheDay');
+    url.searchParams.set('api_key', apiKey);
+    const response = await fetch(url, fetchOptions);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const payload = await response.json() as { word?: unknown };
+    const word = normaliseSourceText(payload.word);
+    if (!word) {
+      return {
+        ok: false,
+        note: 'Wordnik responded, but no daily word was available.',
+        word: null,
+      };
+    }
+
+    return {
+      ok: true,
+      note: 'Live word loaded from the Wordnik Word of the Day API.',
+      word,
+    };
+  } catch (error) {
+    console.error('Wordnik WOTD fetch failed:', error);
+    return {
+      ok: false,
+      note: 'Wordnik request failed; using fallback label.',
       word: null,
     };
   }
@@ -1127,8 +1226,10 @@ async function fetchWikipediaPotdSource({ pacificDateKey, fetchOptions }: Widget
 const widgetWordSourceFetchers: Record<WidgetWordSourceKey, (context: WidgetSourceFetchContext) => Promise<WidgetSourceHealth>> = {
   dictionary: fetchDictionarySource,
   merriam: fetchMerriamSource,
+  nyt: fetchNytSource,
   wiktionary: fetchWiktionarySource,
   vocabulary: fetchVocabularySource,
+  wordnik: fetchWordnikSource,
   datamuse: fetchDatamuseSource,
   loc: fetchLocSource,
   ols4: fetchOls4Source,
@@ -1150,7 +1251,8 @@ const defaultWidgetPreference = {
   weather_unit: 'fahrenheit',
 };
 
-let wotdCache: { data: WidgetWordsPayload; pacificDateKey: string } | null = null;
+let wotdCache: { data: WidgetWordsPayload; timestamp: number } | null = null;
+const WOTD_CACHE_TTL_MS = 15 * 60 * 1000;
 
 function getPacificDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -1438,12 +1540,13 @@ async function getFonts() {
   return rows as WidgetFont[];
 }
 
-async function getWidgetWords() {
-  const pacificDateKey = getPacificDateKey();
-  if (wotdCache && wotdCache.pacificDateKey === pacificDateKey) {
+async function getWidgetWords(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && wotdCache && now - wotdCache.timestamp < WOTD_CACHE_TTL_MS) {
     return wotdCache.data;
   }
 
+  const pacificDateKey = getPacificDateKey();
   const fetchOptions = {
     headers: {
       'User-Agent': 'Mozilla/5.0',
@@ -1479,7 +1582,7 @@ async function getWidgetWords() {
 
   wotdCache = {
     data: payload,
-    pacificDateKey,
+    timestamp: now,
   };
 
   return payload;
@@ -2631,9 +2734,10 @@ app.delete('/api/widget/singles/:id', requireWidgetAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/widget/wotd', async (_req, res) => {
+app.get('/api/widget/wotd', async (req, res) => {
   try {
-    res.json(await getWidgetWords());
+    const force = req.query.fresh === '1' || req.query.refresh === '1';
+    res.json(await getWidgetWords(Boolean(force)));
   } catch (error) {
     console.error('Widget discovery sources could not be loaded:', error);
     const checkedAt = new Date().toISOString();

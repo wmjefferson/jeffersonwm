@@ -28,6 +28,18 @@ type LinkRecord = {
   owner_user_id?: string | null;
 };
 
+type BookmarkRecord = {
+  id: string;
+  title: string;
+  url: string;
+  image_url?: string | null;
+  description?: string | null;
+  category?: string | null;
+  tags?: string | null;
+  scope?: string | null;
+  owner_user_id?: string | null;
+};
+
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT || '8040');
@@ -121,6 +133,58 @@ async function startServer() {
       }).catch(err => {
         console.error('Error creating table:', err);
       });
+      pool.query(`
+        CREATE TABLE IF NOT EXISTS bookmarks (
+          id VARCHAR(50) PRIMARY KEY,
+          title VARCHAR(255) NOT NULL,
+          url TEXT NOT NULL,
+          description TEXT NULL,
+          category VARCHAR(100) NULL,
+          tags TEXT NULL,
+          image_url TEXT NULL,
+          scope VARCHAR(20) NOT NULL DEFAULT 'global',
+          owner_user_id VARCHAR(255) NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+      `).then(async () => {
+        const bookmarkColumns = [
+          { column: 'image_url', sql: 'ALTER TABLE bookmarks ADD COLUMN image_url TEXT NULL' },
+          { column: 'scope', sql: "ALTER TABLE bookmarks ADD COLUMN scope VARCHAR(20) NOT NULL DEFAULT 'global'" },
+          { column: 'owner_user_id', sql: 'ALTER TABLE bookmarks ADD COLUMN owner_user_id VARCHAR(255) NULL' },
+        ];
+        for (const entry of bookmarkColumns) {
+          const [columns] = await pool!.query(
+            `SELECT COUNT(*) AS count FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'bookmarks' AND COLUMN_NAME = ?`,
+            [process.env.MYSQL_DATABASE, entry.column],
+          );
+          const count = Number((columns as Array<{ count?: number }>)[0]?.count || 0);
+          if (count === 0) await pool!.execute(entry.sql);
+        }
+        await pool!.query(
+          `INSERT IGNORE INTO bookmarks (id, title, url, description, category, tags, scope, owner_user_id) VALUES
+            ('bookmark-jeffersonwm', 'JeffersonWM', 'https://jeffersonwm.com/', 'The central project hub for the JeffersonWM app family.', 'JeffersonWM', 'PROJECTS,HOME', 'global', NULL),
+            ('bookmark-lionship', 'Lionship', 'https://jeffersonwm.com/lionship/', 'The shared links and bookmarks workspace.', 'JeffersonWM', 'TOOLS,LINKS', 'global', NULL),
+            ('bookmark-perihelion', 'Perihelion', 'https://jeffersonwm.com/perihelion/', 'A private image archive and organization workspace.', 'Archive', 'IMAGES,ARCHIVE', 'global', NULL),
+            ('bookmark-stallioneer', 'Stallioneer', 'https://jeffersonwm.com/stallioneer/', 'A personal library inventory and scanning workspace.', 'Library', 'BOOKS,INVENTORY', 'global', NULL)`,
+        );
+        await pool!.query(
+          `INSERT IGNORE INTO bookmarks (id, title, url, description, category, tags, image_url, scope, owner_user_id) VALUES
+            ('bookmark-figma', 'Figma', 'https://www.figma.com/', 'Collaborative interface design and prototyping.', 'Design', 'DESIGN,UI,COLLABORATION', 'bookmarks/figma.svg', 'global', NULL),
+            ('bookmark-aws', 'Amazon Web Services', 'https://aws.amazon.com/', 'Cloud infrastructure and platform services.', 'Cloud', 'CLOUD,INFRASTRUCTURE,DEVOPS', 'bookmarks/aws.ico', 'global', NULL),
+            ('bookmark-ibm-cloud', 'IBM Cloud', 'https://www.ibm.com/cloud', 'Cloud services for enterprise applications and AI workloads.', 'Cloud', 'CLOUD,INFRASTRUCTURE,DEVOPS', 'bookmarks/ibm-cloud.ico', 'global', NULL),
+            ('bookmark-w3schools', 'W3Schools', 'https://www.w3schools.com/', 'Web development tutorials and reference material.', 'Learning', 'LEARNING,WEB,REFERENCE', 'bookmarks/w3schools.svg', 'global', NULL),
+            ('bookmark-tensorflow', 'TensorFlow', 'https://www.tensorflow.org/', 'Open-source machine-learning platform.', 'AI', 'AI,MACHINE-LEARNING,DEVELOPMENT', 'bookmarks/tensorflow.svg', 'global', NULL),
+            ('bookmark-git', 'Git', 'https://git-scm.com/', 'Distributed version control for source code.', 'Development', 'DEVELOPMENT,VERSION-CONTROL,TOOLS', 'bookmarks/git.svg', 'global', NULL),
+            ('bookmark-nodejs', 'Node.js', 'https://nodejs.org/', 'JavaScript runtime for servers and tools.', 'Development', 'JAVASCRIPT,BACKEND,DEVELOPMENT', 'bookmarks/nodejs.svg', 'global', NULL),
+            ('bookmark-react', 'React', 'https://react.dev/', 'JavaScript library for user interfaces.', 'Development', 'JAVASCRIPT,FRONTEND,UI', 'bookmarks/react.svg', 'global', NULL),
+            ('bookmark-webpack', 'webpack', 'https://webpack.js.org/', 'Module bundler for web applications.', 'Development', 'JAVASCRIPT,FRONTEND,BUILD', 'bookmarks/webpack.svg', 'global', NULL),
+            ('bookmark-npm', 'npm', 'https://www.npmjs.com/', 'Package registry and tooling for JavaScript.', 'Development', 'JAVASCRIPT,PACKAGES,TOOLS', 'bookmarks/npm.svg', 'global', NULL)`,
+        );
+        console.log('Bookmarks table ready.');
+      }).catch(err => {
+        console.error('Error creating bookmarks table:', err);
+      });
       return pool;
     } catch (error) {
       console.error('Error initializing MySQL pool:', error);
@@ -211,6 +275,30 @@ async function startServer() {
     if (!user) return false;
     if (user.isOwner) return true;
     return user.isAdmin && isPersonalLinkOwnedByUser(link, user);
+  };
+
+  const normalizeBookmarkRecord = (row: Record<string, unknown>): BookmarkRecord => ({
+    id: String(row.id),
+    title: String(row.title),
+    url: String(row.url),
+    image_url: row.image_url == null ? null : String(row.image_url),
+    description: row.description == null ? null : String(row.description),
+    category: row.category == null ? null : String(row.category),
+    tags: row.tags == null ? null : String(row.tags),
+    scope: row.scope == null ? 'global' : String(row.scope),
+    owner_user_id: row.owner_user_id == null ? null : String(row.owner_user_id),
+  });
+
+  const isPersonalBookmarkOwnedByUser = (bookmark: BookmarkRecord, user: AuthStatusUser | null) =>
+    Boolean(user && bookmark.scope === 'personal' && bookmark.owner_user_id === user.id);
+
+  const canAccessBookmarkRecord = (bookmark: BookmarkRecord, user: AuthStatusUser | null) =>
+    bookmark.scope !== 'personal' || Boolean(user && (user.isOwner || isPersonalBookmarkOwnedByUser(bookmark, user)));
+
+  const canEditBookmarkRecord = (bookmark: BookmarkRecord, user: AuthStatusUser | null) => {
+    if (!user) return false;
+    if (user.isOwner) return true;
+    return isPersonalBookmarkOwnedByUser(bookmark, user);
   };
 
   const logAuthHistory = async (payload: {
@@ -479,6 +567,89 @@ async function startServer() {
         userId: user.id,
         username: user.username,
       });
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get('/api/bookmarks', async (req, res) => {
+    try {
+      const db = initDb();
+      if (!db) return res.status(503).json({ error: 'Bookmark storage is not configured.' });
+      const user = await getAuthUser(req);
+      const [rows] = await db.query('SELECT * FROM bookmarks ORDER BY category, title');
+      const visibleBookmarks = (rows as Array<Record<string, unknown>>)
+        .map(normalizeBookmarkRecord)
+        .filter(bookmark => canAccessBookmarkRecord(bookmark, user));
+      res.json(visibleBookmarks);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/bookmarks', async (req, res) => {
+    try {
+      const user = await requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const { id, title, url, description, category, tags, image_url } = req.body || {};
+      if (!id || !title || !url) return res.status(400).json({ error: 'Title and URL are required.' });
+      const requestedScope = String(req.body?.scope || '').toLowerCase();
+      const scope = user.isOwner && requestedScope === 'global' ? 'global' : 'personal';
+      const ownerUserId = scope === 'personal' ? user.id : null;
+      const db = initDb();
+      if (!db) return res.status(503).json({ error: 'Bookmark storage is not configured.' });
+      await db.execute(
+        'INSERT INTO bookmarks (id, title, url, description, category, tags, image_url, scope, owner_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [id, title, url, description || '', category || '', tags || '', image_url || '', scope, ownerUserId],
+      );
+      void logAuthHistory({ action: 'lionship.bookmark_created', target: `${title} (${id})`, site: 'lionship', userId: user.id, username: user.username });
+      res.status(201).json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.put('/api/bookmarks/:id', async (req, res) => {
+    try {
+      const user = await requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const { id } = req.params;
+      const { title, url, description, category, tags, image_url } = req.body || {};
+      if (!title || !url) return res.status(400).json({ error: 'Title and URL are required.' });
+      const db = initDb();
+      if (!db) return res.status(503).json({ error: 'Bookmark storage is not configured.' });
+      const [rows] = await db.query('SELECT * FROM bookmarks WHERE id = ?', [id]);
+      const existing = (rows as Array<Record<string, unknown>>)[0] ? normalizeBookmarkRecord((rows as Array<Record<string, unknown>>)[0]) : null;
+      if (!existing) return res.status(404).json({ error: 'Bookmark not found.' });
+      if (!canEditBookmarkRecord(existing, user)) return res.status(403).json({ error: 'You can only edit your own personal bookmarks.' });
+      const requestedScope = String(req.body?.scope || existing.scope || 'global').toLowerCase();
+      const scope = user.isOwner && requestedScope === 'global' ? 'global' : 'personal';
+      const ownerUserId = scope === 'personal' ? (existing.owner_user_id || user.id) : null;
+      await db.execute(
+        'UPDATE bookmarks SET title = ?, url = ?, description = ?, category = ?, tags = ?, image_url = ?, scope = ?, owner_user_id = ? WHERE id = ?',
+        [title, url, description || '', category || '', tags || '', image_url || '', scope, ownerUserId, id],
+      );
+      void logAuthHistory({ action: 'lionship.bookmark_updated', target: `${title} (${id})`, site: 'lionship', userId: user.id, username: user.username });
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete('/api/bookmarks/:id', async (req, res) => {
+    try {
+      const user = await requireAuthenticatedUser(req, res);
+      if (!user) return;
+      const { id } = req.params;
+      const db = initDb();
+      if (!db) return res.status(503).json({ error: 'Bookmark storage is not configured.' });
+      const [rows] = await db.query('SELECT * FROM bookmarks WHERE id = ?', [id]);
+      const existing = (rows as Array<Record<string, unknown>>)[0] ? normalizeBookmarkRecord((rows as Array<Record<string, unknown>>)[0]) : null;
+      if (!existing) return res.status(404).json({ error: 'Bookmark not found.' });
+      if (!canEditBookmarkRecord(existing, user)) return res.status(403).json({ error: 'You can only delete your own personal bookmarks.' });
+      await db.execute('DELETE FROM bookmarks WHERE id = ?', [id]);
+      void logAuthHistory({ action: 'lionship.bookmark_deleted', target: `${existing.title} (${id})`, site: 'lionship', userId: user.id, username: user.username });
       res.json({ success: true });
     } catch (error: any) {
       res.status(500).json({ error: error.message });

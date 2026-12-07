@@ -76,13 +76,32 @@ const items = [
   ['sumo-september-basho', 'September Basho (Tokyo)', 'sport', 9, 13, 9, 28],
   ['sumo-november-basho', 'November Basho (Fukuoka)', 'sport', 11, 8, 11, 23],
 
-  // Tennis Grand Slams & Finals (ATP & WTA)
+  // Tennis Tournaments (Grand Slams, Masters 1000, WTA 1000 & Cups)
+  ['tennis-united-cup', 'United Cup', 'sport', 1, 2, 1, 11],
   ['tennis-australian-open', 'Australian Open (Tennis)', 'sport', 1, 12, 1, 26],
+  ['tennis-qatar-open', 'Qatar Open', 'sport', 2, 8, 2, 14],
+  ['tennis-dubai-championships', 'Dubai Championships', 'sport', 2, 15, 2, 21],
+  ['tennis-indian-wells-open', 'Indian Wells Open', 'sport', 3, 4, 3, 15],
+  ['tennis-miami-open', 'Miami Open', 'sport', 3, 17, 3, 29],
+  ['tennis-monte-carlo-masters', 'Monte-Carlo Masters', 'sport', 4, 5, 4, 12],
+  ['tennis-madrid-open', 'Madrid Open', 'sport', 4, 21, 5, 3],
+  ['tennis-italian-open', 'Italian Open', 'sport', 5, 5, 5, 17],
   ['tennis-french-open', 'Roland Garros', 'sport', 5, 24, 6, 7],
   ['tennis-wimbledon', 'Wimbledon', 'sport', 6, 29, 7, 12],
+  ['tennis-hopman-cup', 'Hopman Cup', 'sport', 7, 16, 7, 20],
+  ['tennis-olympics', 'Olympics', 'sport', 7, 26, 8, 11],
+  ['tennis-canadian-open', 'Canadian Open', 'sport', 8, 2, 8, 13],
+  ['tennis-cincinnati-open', 'Cincinnati Open', 'sport', 8, 13, 8, 23],
   ['tennis-us-open', 'US Open (Tennis)', 'sport', 8, 31, 9, 13],
+  ['tennis-billie-jean-king-cup', 'Billie Jean King Cup', 'sport', 9, 22, 9, 27],
+  ['tennis-laver-cup', 'Laver Cup', 'sport', 9, 25, 9, 27],
+  ['tennis-china-open', 'China Open', 'sport', 9, 30, 10, 11],
+  ['tennis-shanghai-masters', 'Shanghai Masters', 'sport', 10, 7, 10, 18],
+  ['tennis-wuhan-open', 'Wuhan Open', 'sport', 10, 12, 10, 18],
+  ['tennis-paris-masters', 'Paris Masters', 'sport', 11, 2, 11, 8],
   ['tennis-wta-finals', 'WTA Finals', 'sport', 11, 1, 11, 8],
   ['tennis-atp-finals', 'ATP Finals', 'sport', 11, 10, 11, 17],
+  ['tennis-davis-cup', 'Davis Cup', 'sport', 11, 24, 11, 29],
 
   // US Government Fiscal Year (1-week windows)
   ['fiscal-year-start', 'Fiscal Year Start', 'civic', 10, 1, 10, 7],

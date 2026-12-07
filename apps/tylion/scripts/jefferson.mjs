@@ -1,0 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const shared=process.env.JEFFWM_ROOT||path.resolve(root,'../..');
+const mode=process.argv[2];
+const args=mode==='log'?['scripts/version-log.mjs','--app','tylion']:mode==='build'?['scripts/logged-build.mjs','--app','tylion','--local-only',...process.argv.slice(3)]:['scripts/version-and-log.mjs','--app','tylion','--type',mode,'--local-only',...process.argv.slice(3)];
+if(!['log','build','patch','minor','major'].includes(mode)||!existsSync(path.join(shared,args[0])))throw new Error('Shared JeffersonWM tooling unavailable. Set JEFFWM_ROOT to the repository root. Plain npm run build still works.');
+const result=spawnSync(process.execPath,args,{cwd:shared,stdio:'inherit'});process.exit(result.status||0);

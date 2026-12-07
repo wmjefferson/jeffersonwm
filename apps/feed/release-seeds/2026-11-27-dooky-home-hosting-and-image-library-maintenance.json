@@ -1,0 +1,7 @@
+{
+  "title": "Dooky Detective moves to home hosting",
+  "content": "<p>Dooky Detective now serves the gallery, API, photos, posters, and short videos from the same home server through Cloudflare Tunnel. The gallery had been getting its catalog from the API while loading media from ASO. That split left 150 photo URLs in folder 06 returning the site homepage instead of JPEGs. The photos were intact on the server.</p>\n<p>The cutover was verified on both public gallery hostnames and the API hostname. The gallery and its assets load, the folder 06 photo returns a JPEG, and MP4 byte-range requests work for video seeking. The publish command now builds the gallery and sends the frontend and backend to the home server. It copies assets before switching the served HTML and keeps the live cookie-consent behavior.</p>\n<p>Image-library maintenance also included a byte-for-byte comparison of 7,003 filename collision groups. Extra copies were set aside for review, and distinct images sharing a filename were kept with numbered suffixes. Aphelion added 104 images in a new numbered block, with a gap-free sequence verified through 04980.</p>",
+  "url": "https://dookydetective.com/",
+  "source": "manual",
+  "external_id": "dooky-home-hosting-and-image-library-maintenance-2026-11-27"
+}

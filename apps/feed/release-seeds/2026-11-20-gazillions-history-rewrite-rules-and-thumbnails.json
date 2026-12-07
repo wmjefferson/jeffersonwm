@@ -1,0 +1,9 @@
+{
+  "secret": "the-feed-secret",
+  "title": "Gazillions v0.2.0: Download history, URL rewrite rules, and thumbnail performance",
+  "content": "<p>Gazillions has advanced to v0.2.0 with persistent download history, automated URL rewrite rules for major media CDNs, and an ultra-fast thumbnail engine.</p><ul><li><strong>Download History &amp; Pagination:</strong> past downloads (individual and ZIP archives) are stored permanently in local browser storage, searchable, re-queueable, and paginated in pages of 50, 100, or 200 with saved page size preferences.</li><li><strong>URL Rewrite Rules Engine:</strong> incoming image URLs are automatically transformed using pattern matching and regex rules. Built-in presets upgrade NYT thumbnails to full-resolution superJumbo, remove TIME/WordPress dimension suffixes, rewrite TIME Next.js widths to 1080 while preserving quality, upgrade quality=75 to 100, convert &amp;auto=avif to jpeg, unwrap nested JSON URLs, and resolve NYPL Digital Collections IIIF presentation manifests into direct unauthenticated master JPEGs.</li><li><strong>Lightweight Thumbnail Engine:</strong> replaces heavy multi-megabyte master image requests in the history view with ultra-compact ~1.5 KB local JPEG snapshots generated at download time, smart derived CDN thumbnail URLs, and browser-native lazy loading.</li><li><strong>Queue Refinement:</strong> transformed items carry a subtle Rewritten badge, and direct URL entry is tucked into a clean collapsible accordion.</li></ul>",
+  "url": "https://jeffersonwm.com/project-activity/",
+  "source": "manual",
+  "external_id": "gazillions-v0.2.0-history-rewrite-rules-and-thumbnails-2026-11-20",
+  "created_at": "2026-11-20 20:15:00"
+}

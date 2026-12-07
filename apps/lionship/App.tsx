@@ -12,6 +12,18 @@ interface LinkItem {
   owner_user_id?: string | null;
 }
 
+interface BookmarkItem {
+  id: string;
+  title: string;
+  url: string;
+  image_url?: string | null;
+  description?: string | null;
+  category?: string | null;
+  tags?: string | null;
+  scope?: 'global' | 'personal';
+  owner_user_id?: string | null;
+}
+
 interface AuthUser {
   id: string;
   username: string;
@@ -33,6 +45,22 @@ interface AuthStatusResponse {
 }
 
 const INITIAL_LINKS: LinkItem[] = [];
+const SAMPLE_BOOKMARKS: BookmarkItem[] = [
+  { id: 'bookmark-jeffersonwm', title: 'JeffersonWM', url: 'https://jeffersonwm.com/', description: 'The central project hub for the JeffersonWM app family.', category: 'JeffersonWM', tags: 'PROJECTS,HOME', scope: 'global' },
+  { id: 'bookmark-lionship', title: 'Lionship', url: 'https://jeffersonwm.com/lionship/', description: 'The shared links and bookmarks workspace.', category: 'JeffersonWM', tags: 'TOOLS,LINKS', scope: 'global' },
+  { id: 'bookmark-perihelion', title: 'Perihelion', url: 'https://jeffersonwm.com/perihelion/', description: 'A private image archive and organization workspace.', category: 'Archive', tags: 'IMAGES,ARCHIVE', scope: 'global' },
+  { id: 'bookmark-stallioneer', title: 'Stallioneer', url: 'https://jeffersonwm.com/stallioneer/', description: 'A personal library inventory and scanning workspace.', category: 'Library', tags: 'BOOKS,INVENTORY', scope: 'global' },
+  { id: 'bookmark-figma', title: 'Figma', url: 'https://www.figma.com/', image_url: 'bookmarks/figma.svg', description: 'Collaborative interface design and prototyping.', category: 'Design', tags: 'DESIGN,UI,COLLABORATION', scope: 'global' },
+  { id: 'bookmark-aws', title: 'Amazon Web Services', url: 'https://aws.amazon.com/', image_url: 'bookmarks/aws.ico', description: 'Cloud infrastructure and platform services.', category: 'Cloud', tags: 'CLOUD,INFRASTRUCTURE,DEVOPS', scope: 'global' },
+  { id: 'bookmark-ibm-cloud', title: 'IBM Cloud', url: 'https://www.ibm.com/cloud', image_url: 'bookmarks/ibm-cloud.ico', description: 'Cloud services for enterprise applications and AI workloads.', category: 'Cloud', tags: 'CLOUD,INFRASTRUCTURE,DEVOPS', scope: 'global' },
+  { id: 'bookmark-w3schools', title: 'W3Schools', url: 'https://www.w3schools.com/', image_url: 'bookmarks/w3schools.svg', description: 'Web development tutorials and reference material.', category: 'Learning', tags: 'LEARNING,WEB,REFERENCE', scope: 'global' },
+  { id: 'bookmark-tensorflow', title: 'TensorFlow', url: 'https://www.tensorflow.org/', image_url: 'bookmarks/tensorflow.svg', description: 'Open-source machine-learning platform.', category: 'AI', tags: 'AI,MACHINE-LEARNING,DEVELOPMENT', scope: 'global' },
+  { id: 'bookmark-git', title: 'Git', url: 'https://git-scm.com/', image_url: 'bookmarks/git.svg', description: 'Distributed version control for source code.', category: 'Development', tags: 'DEVELOPMENT,VERSION-CONTROL,TOOLS', scope: 'global' },
+  { id: 'bookmark-nodejs', title: 'Node.js', url: 'https://nodejs.org/', image_url: 'bookmarks/nodejs.svg', description: 'JavaScript runtime for servers and tools.', category: 'Development', tags: 'JAVASCRIPT,BACKEND,DEVELOPMENT', scope: 'global' },
+  { id: 'bookmark-react', title: 'React', url: 'https://react.dev/', image_url: 'bookmarks/react.svg', description: 'JavaScript library for user interfaces.', category: 'Development', tags: 'JAVASCRIPT,FRONTEND,UI', scope: 'global' },
+  { id: 'bookmark-webpack', title: 'webpack', url: 'https://webpack.js.org/', image_url: 'bookmarks/webpack.svg', description: 'Module bundler for web applications.', category: 'Development', tags: 'JAVASCRIPT,FRONTEND,BUILD', scope: 'global' },
+  { id: 'bookmark-npm', title: 'npm', url: 'https://www.npmjs.com/', image_url: 'bookmarks/npm.svg', description: 'Package registry and tooling for JavaScript.', category: 'Development', tags: 'JAVASCRIPT,PACKAGES,TOOLS', scope: 'global' },
+];
 
 type SortKey = 'acronym' | 'title';
 type SortOrder = 'asc' | 'desc';
@@ -41,11 +69,82 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, ''
 const AUTH_BASE_URL = (import.meta.env.VITE_AUTH_BASE_URL || 'https://auth.jeffersonwm.com').replace(/\/$/, '');
 const apiUrl = (path: string) => `${API_BASE_URL}${path}`;
 const authUrl = (path: string) => `${AUTH_BASE_URL}${path}`;
+const bookmarkImageUrl = (imageUrl?: string | null) => {
+  if (!imageUrl) return null;
+  if (/^(https?:)?\/\//i.test(imageUrl) || imageUrl.startsWith('data:')) return imageUrl;
+  const basePath = import.meta.env.BASE_URL || '/lionship/';
+  return `${basePath.replace(/\/?$/, '/')}${imageUrl.replace(/^\//, '')}`;
+};
+
+const BookmarkHome: React.FC<{
+  bookmarks: BookmarkItem[];
+  view: 'LIST' | 'GALLERY';
+  setView: (view: 'LIST' | 'GALLERY') => void;
+  canEdit: boolean;
+  canEditBookmark: (bookmark: BookmarkItem) => boolean;
+  canCreateGlobal: boolean;
+  editing: BookmarkItem | null;
+  draft: Omit<BookmarkItem, 'id'>;
+  onDraftChange: (draft: Omit<BookmarkItem, 'id'>) => void;
+  onAdd: () => void;
+  onEdit: (bookmark: BookmarkItem) => void;
+  onDelete: (bookmark: BookmarkItem) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}> = ({ bookmarks, view, setView, canEdit, canEditBookmark, canCreateGlobal, editing, draft, onDraftChange, onAdd, onEdit, onDelete, onCancel, onSave }) => (
+  <main className="shell-frame mt-[26px] max-w-5xl pb-20">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#e5e5e5] pb-4">
+      <div>
+        <p className="mb-1 text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">Lionship</p>
+        <h1 className="m-0 text-3xl font-bold tracking-tight">Bookmarks</h1>
+        <p className="mt-2 max-w-xl text-sm text-zinc-500">A separate collection of saved sites. Open a bookmark to visit it, or edit its information when you have access.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold font-heading uppercase tracking-widest">
+        <button type="button" onClick={() => setView('LIST')} className={view === 'LIST' ? 'text-black underline decoration-2' : 'text-zinc-400 hover:text-black'}>List</button>
+        <button type="button" onClick={() => setView('GALLERY')} className={view === 'GALLERY' ? 'text-black underline decoration-2' : 'text-zinc-400 hover:text-black'}>Gallery</button>
+        {canEdit ? <button type="button" onClick={onAdd} className="border border-[#202522] bg-[#202522] px-3 py-2 text-[#fafafa] hover:bg-[#3f4a41]">Add bookmark</button> : null}
+      </div>
+    </div>
+
+    {editing ? (
+      <section className="mb-8 border border-[#d4d4d8] bg-white p-4 shadow-[0_18px_40px_rgba(15,23,42,0.08)]">
+        <h2 className="mb-4 text-[12px] font-bold font-heading uppercase tracking-widest text-[#59615a]">{editing.id ? 'Edit bookmark' : 'Add bookmark'}</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <label className="text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">Name<input value={draft.title} onChange={event => onDraftChange({ ...draft, title: event.target.value })} className="mt-1 block w-full border border-[#d4d4d8] px-2 py-1.5 text-sm font-normal normal-case tracking-normal" /></label>
+          <label className="text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">URL<input value={draft.url} onChange={event => onDraftChange({ ...draft, url: event.target.value })} className="mt-1 block w-full border border-[#d4d4d8] px-2 py-1.5 text-sm font-normal normal-case tracking-normal" /></label>
+          <label className="text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">Category<input value={draft.category || ''} onChange={event => onDraftChange({ ...draft, category: event.target.value })} className="mt-1 block w-full border border-[#d4d4d8] px-2 py-1.5 text-sm font-normal normal-case tracking-normal" /></label>
+          <label className="text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">Tags<input value={draft.tags || ''} onChange={event => onDraftChange({ ...draft, tags: event.target.value })} className="mt-1 block w-full border border-[#d4d4d8] px-2 py-1.5 text-sm font-normal normal-case tracking-normal" placeholder="Comma-separated" /></label>
+          <label className="text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500 md:col-span-2">Card image URL<input value={draft.image_url || ''} onChange={event => onDraftChange({ ...draft, image_url: event.target.value })} className="mt-1 block w-full border border-[#d4d4d8] px-2 py-1.5 text-sm font-normal normal-case tracking-normal" placeholder="bookmarks/example.svg or https://..." /></label>
+        </div>
+        <label className="mt-4 block text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">Description<textarea value={draft.description || ''} onChange={event => onDraftChange({ ...draft, description: event.target.value })} className="mt-1 block min-h-20 w-full border border-[#d4d4d8] px-2 py-1.5 text-sm font-normal normal-case tracking-normal" /></label>
+        {canCreateGlobal ? <label className="mt-4 block text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-500">Scope<select value={draft.scope || 'global'} onChange={event => onDraftChange({ ...draft, scope: event.target.value as 'global' | 'personal' })} className="ml-2 border border-[#d4d4d8] bg-white px-2 py-1 text-sm font-normal normal-case tracking-normal"><option value="global">Global</option><option value="personal">Personal</option></select></label> : null}
+        <div className="mt-4 flex gap-2"><button type="button" onClick={onSave} className="border border-[#202522] bg-[#202522] px-4 py-2 text-[10px] font-bold font-heading uppercase tracking-widest text-white">Save</button><button type="button" onClick={onCancel} className="border border-[#d4d4d8] px-4 py-2 text-[10px] font-bold font-heading uppercase tracking-widest">Cancel</button></div>
+      </section>
+    ) : null}
+
+    <section className={view === 'GALLERY' ? 'grid grid-cols-1 gap-4 md:grid-cols-2' : 'flex flex-col gap-3'} aria-label="Bookmarks">
+      {bookmarks.map(bookmark => (
+        <article key={bookmark.id} className={view === 'GALLERY' ? 'border border-[#d4d4d8] bg-white p-5 shadow-[0_18px_40px_rgba(15,23,42,0.06)]' : 'flex flex-wrap items-center justify-between gap-4 border border-[#d4d4d8] bg-white p-4'}>
+          <div className={view === 'LIST' ? 'flex min-w-0 items-start gap-4' : 'min-w-0'}>
+            {bookmark.image_url ? <div className={view === 'GALLERY' ? 'mb-4 flex h-28 items-center justify-center border border-[#e5e5e5] bg-[#fafafa] p-5' : 'flex h-12 w-12 shrink-0 items-center justify-center border border-[#e5e5e5] bg-[#fafafa] p-2'}><img src={bookmarkImageUrl(bookmark.image_url) || undefined} alt="" className="max-h-full max-w-full object-contain" /></div> : null}
+            <div className="min-w-0"><div className="flex flex-wrap items-baseline gap-2"><h2 className="m-0 text-lg font-bold"><a href={bookmark.url} target="_blank" rel="noreferrer" className="hover:underline">{bookmark.title}</a></h2>{bookmark.category ? <span className="text-[10px] font-bold font-heading uppercase tracking-widest text-zinc-400">{bookmark.category}</span> : null}</div>{bookmark.description ? <p className="mb-0 mt-2 text-sm text-zinc-500">{bookmark.description}</p> : null}{bookmark.tags ? <p className="mb-0 mt-3 text-[10px] font-bold font-heading uppercase tracking-widest text-blue-700">{bookmark.tags}</p> : null}</div>
+          </div>
+          <div className="flex shrink-0 gap-3 text-[10px] font-bold font-heading uppercase tracking-widest"><a href={bookmark.url} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline">Open</a>{canEditBookmark(bookmark) ? <><button type="button" onClick={() => onEdit(bookmark)} className="text-zinc-700 hover:underline">Edit</button><button type="button" onClick={() => onDelete(bookmark)} className="text-red-700 hover:underline">Delete</button></> : null}</div>
+        </article>
+      ))}
+    </section>
+  </main>
+);
 
 const App: React.FC = () => {
   const [links, setLinks] = useState<LinkItem[]>(INITIAL_LINKS);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(SAMPLE_BOOKMARKS);
   const [dbStatus, setDbStatus] = useState<'LOADING' | 'CONNECTED' | 'DISCONNECTED'>('LOADING');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [activePage, setActivePage] = useState<'links' | 'bookmarks'>('links');
+  const [bookmarkView, setBookmarkView] = useState<'LIST' | 'GALLERY'>('LIST');
+  const [editingBookmark, setEditingBookmark] = useState<BookmarkItem | null>(null);
+  const [bookmarkDraft, setBookmarkDraft] = useState<Omit<BookmarkItem, 'id'>>({ title: '', url: '', image_url: '', description: '', category: '', tags: '', scope: 'global' });
   const authPopupPollRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -58,6 +157,19 @@ const App: React.FC = () => {
     if (normalizedBasePath !== '/' && currentPath !== normalizedBasePath) {
       window.location.assign('/404.html');
     }
+  }, []);
+
+  useEffect(() => {
+    const syncPageFromHash = () => {
+      if (window.location.hash === '#bookmarks') {
+        setActivePage('bookmarks');
+        return;
+      }
+      setActivePage('links');
+    };
+    syncPageFromHash();
+    window.addEventListener('hashchange', syncPageFromHash);
+    return () => window.removeEventListener('hashchange', syncPageFromHash);
   }, []);
 
   useEffect(() => {
@@ -118,6 +230,22 @@ const App: React.FC = () => {
     };
   }, [authUser?.isOwner]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const loadBookmarks = async () => {
+      try {
+        const response = await fetch(apiUrl('/api/bookmarks'), { credentials: 'include' });
+        if (!response.ok) throw new Error('Bookmark storage unavailable');
+        const data = await response.json() as BookmarkItem[];
+        if (!cancelled) setBookmarks(data.length > 0 ? data : SAMPLE_BOOKMARKS);
+      } catch {
+        if (!cancelled) setBookmarks(SAMPLE_BOOKMARKS);
+      }
+    };
+    void loadBookmarks();
+    return () => { cancelled = true; };
+  }, [authUser?.id]);
+
   const loadAuthStatus = useCallback(async () => {
     try {
       const authResponse = await fetch(authUrl('/api/auth/status'), {
@@ -156,6 +284,17 @@ const App: React.FC = () => {
   const [editFormData, setEditFormData] = useState({ title: '', url: '', acronym: '', category: '', tags: '', scope: 'global' as 'global' | 'personal' });
   const [newCategoryName, setNewCategoryName] = useState('');
   const [columnCount, setColumnCount] = useState(4);
+
+  const navigateToPage = (page: 'links' | 'bookmarks') => {
+    if (page === 'bookmarks') {
+      window.location.hash = 'bookmarks';
+    } else {
+      window.history.pushState(null, '', window.location.pathname);
+      setActivePage('links');
+    }
+    setCurrentView('MAIN');
+    setEditingBookmark(null);
+  };
 
   useEffect(() => {
     const updateColumns = () => {
@@ -283,6 +422,63 @@ const App: React.FC = () => {
     if (!authUser) return false;
     if (authUser.isOwner) return true;
     return Boolean(link.scope === 'personal' && link.owner_user_id === authUser.id);
+  };
+
+  const canManageBookmark = (bookmark: BookmarkItem) => {
+    if (!authUser) return false;
+    if (authUser.isOwner) return true;
+    return Boolean(bookmark.scope === 'personal' && bookmark.owner_user_id === authUser.id);
+  };
+
+  const beginBookmarkEdit = (bookmark?: BookmarkItem) => {
+    const next = bookmark || { id: '', title: '', url: '', image_url: '', description: '', category: '', tags: '', scope: authUser?.isOwner ? 'global' : 'personal' as const };
+    setEditingBookmark(next);
+    setBookmarkDraft({
+      title: next.title,
+      url: next.url,
+      image_url: next.image_url || '',
+      description: next.description || '',
+      category: next.category || '',
+      tags: next.tags || '',
+      scope: next.scope || 'global',
+      owner_user_id: next.owner_user_id || null,
+    });
+  };
+
+  const saveBookmark = async () => {
+    if (!editingBookmark || !bookmarkDraft.title.trim() || !bookmarkDraft.url.trim()) return;
+    const isNew = !editingBookmark.id;
+    const id = isNew ? `bookmark-${crypto.randomUUID()}` : editingBookmark.id;
+    const nextBookmark: BookmarkItem = { id, ...bookmarkDraft };
+    try {
+      const response = await fetch(apiUrl(isNew ? '/api/bookmarks' : `/api/bookmarks/${encodeURIComponent(id)}`), {
+        method: isNew ? 'POST' : 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(nextBookmark),
+      });
+      if (!response.ok) throw new Error('Bookmark could not be saved.');
+      setBookmarks(current => isNew ? [...current, nextBookmark] : current.map(bookmark => bookmark.id === id ? nextBookmark : bookmark));
+      setEditingBookmark(null);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Bookmark could not be saved.');
+    }
+  };
+
+  const deleteBookmark = async (bookmark: BookmarkItem) => {
+    if (!window.confirm(`Delete \"${bookmark.title}\"?`)) return;
+
+    try {
+      const response = await fetch(apiUrl(`/api/bookmarks/${encodeURIComponent(bookmark.id)}`), {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Bookmark could not be deleted.');
+      setBookmarks(current => current.filter(currentBookmark => currentBookmark.id !== bookmark.id));
+      if (editingBookmark?.id === bookmark.id) setEditingBookmark(null);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'Bookmark could not be deleted.');
+    }
   };
   const isPersonalDraft = editFormData.scope === 'personal';
 
@@ -706,13 +902,14 @@ const App: React.FC = () => {
       <header className="page-banner page-banner--top">
         <div className="page-banner__inner shell-frame">
           <button 
-            onClick={() => setCurrentView('MAIN')}
+            onClick={() => navigateToPage('links')}
             className="page-banner__brand"
           >
             Lionship
           </button>
           <nav className="page-banner__nav" aria-label="Lionship pages">
-            {canEditLinks ? (
+            <button onClick={() => navigateToPage('links')} className={activePage === 'links' ? 'page-banner__button active' : 'page-banner__button'}>Links</button>
+            {activePage === 'links' && canEditLinks ? (
               <button 
                 onClick={() => setCurrentView(currentView === 'EDIT' ? 'MAIN' : 'EDIT')}
                 className={currentView === 'EDIT' ? 'page-banner__button active' : 'page-banner__button'}
@@ -747,7 +944,24 @@ const App: React.FC = () => {
         </div>
       </header>
 
-      {currentView === 'EDIT' && canEditLinks ? (
+      {activePage === 'bookmarks' ? (
+        <BookmarkHome
+          bookmarks={bookmarks}
+          view={bookmarkView}
+          setView={setBookmarkView}
+          canEdit={Boolean(authUser)}
+          canEditBookmark={canManageBookmark}
+          canCreateGlobal={Boolean(authUser?.isOwner)}
+          editing={editingBookmark}
+          draft={bookmarkDraft}
+          onDraftChange={setBookmarkDraft}
+          onAdd={() => beginBookmarkEdit()}
+          onEdit={beginBookmarkEdit}
+          onDelete={bookmark => void deleteBookmark(bookmark)}
+          onCancel={() => setEditingBookmark(null)}
+          onSave={() => void saveBookmark()}
+        />
+      ) : currentView === 'EDIT' && canEditLinks ? (
         <main className="shell-frame mt-[26px] max-w-4xl pb-20">
           <div className="mb-6 border border-[#d4d4d8] bg-white p-4 shadow-[0_18px_40px_rgba(15,23,42,0.08)]">
             <h2 className="mb-4 text-[12px] font-bold font-heading uppercase tracking-widest text-[#59615a]">

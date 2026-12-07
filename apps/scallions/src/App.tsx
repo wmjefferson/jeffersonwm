@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   SeasonItem,
   formatDateRange,
-  formatNextSeasonRange,
   getCurrentMoonPhaseItem,
   getHolidayDayRelativeStatus,
   isItemComingSoon,
@@ -11,6 +10,11 @@ import {
   isSingleDayHoliday,
   seasonItems,
 } from './data/seasonItems'
+import {
+  WordItem,
+  fallbackWordItems,
+  parseWotdResponse,
+} from './data/wotdItems'
 import { loadGoogleFonts, widgetFonts } from './data/widgetFonts'
 
 const ALL_MOON_IDS = [
@@ -24,7 +28,11 @@ const ALL_MOON_IDS = [
   'moon-waning-crescent',
 ]
 
-function getRandomFontMap(items: SeasonItem[], pool: string[]): Record<string, string> {
+function getRandomFontMap(
+  items: SeasonItem[],
+  pool: string[],
+  wordItems: WordItem[] = []
+): Record<string, string> {
   const shuffled = [...pool].sort(() => 0.5 - Math.random())
   const mapping: Record<string, string> = {}
   items.forEach((item, index) => {
@@ -33,7 +41,11 @@ function getRandomFontMap(items: SeasonItem[], pool: string[]): Record<string, s
   ALL_MOON_IDS.forEach((moonId, index) => {
     mapping[moonId] = shuffled[(items.length + index) % shuffled.length]
   })
-  mapping['jefferson-williams'] = shuffled[(items.length + ALL_MOON_IDS.length) % shuffled.length] || pool[0]
+  wordItems.forEach((wordItem, index) => {
+    mapping[wordItem.id] = shuffled[(items.length + ALL_MOON_IDS.length + index) % shuffled.length]
+  })
+  mapping['jefferson-williams'] =
+    shuffled[(items.length + ALL_MOON_IDS.length + wordItems.length) % shuffled.length] || pool[0]
   return mapping
 }
 
@@ -42,29 +54,73 @@ const apiBaseUrl = (
   (import.meta.env.PROD ? 'https://api-scallions.jeffersonwm.com' : '')
 ).replace(/\/$/, '')
 
+async function fetchWords(): Promise<WordItem[]> {
+  try {
+    const res = await fetch(`${apiBaseUrl}/api/words`)
+    if (res.ok) {
+      const data = await res.json()
+      const parsed = parseWotdResponse(data)
+      if (parsed.length > 0) return parsed
+    }
+  } catch {
+    // Try direct widget endpoint
+  }
+
+  try {
+    const directRes = await fetch('https://api-jeffersonwm.jeffersonwm.com/api/widget/wotd')
+    if (directRes.ok) {
+      const data = await directRes.json()
+      const parsed = parseWotdResponse(data)
+      if (parsed.length > 0) return parsed
+    }
+  } catch {
+    // Use fallback words
+  }
+
+  return fallbackWordItems
+}
+
+function getInitialWords(): WordItem[] {
+  try {
+    const cached = sessionStorage.getItem('scallions_wotd')
+    if (cached) {
+      const parsed = JSON.parse(cached)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+  } catch {
+    // ignore
+  }
+  return []
+}
+
 export function App() {
   const [items, setItems] = useState<SeasonItem[]>(seasonItems)
+  const [words, setWords] = useState<WordItem[]>(getInitialWords)
   const [selectedItem, setSelectedItem] = useState<SeasonItem | null>(null)
+  const [selectedWord, setSelectedWord] = useState<WordItem | null>(null)
   const [showCreditPopup, setShowCreditPopup] = useState(false)
   const [, setFontPool] = useState<string[]>(widgetFonts)
 
   // Random font assignment on load
-  const [itemFonts, setItemFonts] = useState<Record<string, string>>(() => getRandomFontMap(seasonItems, widgetFonts))
+  const [itemFonts, setItemFonts] = useState<Record<string, string>>(() =>
+    getRandomFontMap(seasonItems, widgetFonts, getInitialWords())
+  )
 
-  // Fetch fonts and items from backend if available
+  // Fetch fonts, items, and words from backend if available
   useEffect(() => {
     let cancelled = false
 
     async function loadData() {
       try {
-        const [fontsRes, itemsRes] = await Promise.allSettled([
-          fetch(`${apiBaseUrl}/api/fonts`),
-          fetch(`${apiBaseUrl}/api/items`),
+        const [fontsRes, itemsRes, activeWords] = await Promise.all([
+          fetch(`${apiBaseUrl}/api/fonts`).catch(() => null),
+          fetch(`${apiBaseUrl}/api/items`).catch(() => null),
+          fetchWords(),
         ])
 
         let activeFonts = widgetFonts
-        if (fontsRes.status === 'fulfilled' && fontsRes.value.ok) {
-          const fontData = await fontsRes.value.json()
+        if (fontsRes && fontsRes.ok) {
+          const fontData = await fontsRes.json()
           if (fontData.ok && Array.isArray(fontData.fonts) && fontData.fonts.length > 0) {
             activeFonts = fontData.fonts
             if (!cancelled) {
@@ -74,21 +130,31 @@ export function App() {
         }
 
         let activeItems = seasonItems
-        if (itemsRes.status === 'fulfilled' && itemsRes.value.ok) {
-          const itemData = await itemsRes.value.json()
+        if (itemsRes && itemsRes.ok) {
+          const itemData = await itemsRes.json()
           if (itemData.ok && Array.isArray(itemData.items) && itemData.items.length > 0) {
-            activeItems = itemData.items
+            const databaseItems = itemData.items as SeasonItem[]
+            const yearSpecificItems = seasonItems.filter((item) => item.year)
+            activeItems = [
+              ...databaseItems,
+              ...yearSpecificItems.filter((specialDate) => !databaseItems.some((item) => item.id === specialDate.id)),
+            ]
             if (!cancelled) {
               setItems(activeItems)
             }
           }
         }
 
-        if (!cancelled && (activeFonts !== widgetFonts || activeItems !== seasonItems)) {
-          setItemFonts(getRandomFontMap(activeItems, activeFonts))
+        if (!cancelled) {
+          setWords(activeWords)
+          try {
+            sessionStorage.setItem('scallions_wotd', JSON.stringify(activeWords))
+          } catch {
+            // ignore
+          }
+          setItemFonts(getRandomFontMap(activeItems, activeFonts, activeWords))
         }
       } catch (err) {
-        // Fall back gracefully to built-in datasets
         console.warn('Could not load data from API, using fallback data:', err)
       }
     }
@@ -102,7 +168,7 @@ export function App() {
 
   const displayedItems = useMemo(() => {
     const today = new Date()
-    const active: (SeasonItem | { id: string; name: string })[] = items.filter((item) => {
+    const active: (SeasonItem | WordItem | { id: string; name: string })[] = items.filter((item) => {
       if (isSingleDayHoliday(item)) {
         return getHolidayDayRelativeStatus(item, today) !== null
       }
@@ -112,10 +178,10 @@ export function App() {
     if (!active.some((item) => item.id === currentMoon.id)) {
       active.push(currentMoon)
     }
-    return [...active, { id: 'jefferson-williams', name: 'Jefferson Williams' }].sort((a, b) =>
+    return [...active, ...words, { id: 'jefferson-williams', name: 'Jefferson Williams' }].sort((a, b) =>
       a.name.localeCompare(b.name)
     )
-  }, [items])
+  }, [items, words])
 
   // Load the assigned Google Fonts
   useEffect(() => {
@@ -128,6 +194,7 @@ export function App() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSelectedItem(null)
+        setSelectedWord(null)
         setShowCreditPopup(false)
       }
     }
@@ -148,10 +215,32 @@ export function App() {
                   style={{ fontFamily: '"Young Serif", Georgia, serif' }}
                   onClick={() => {
                     setSelectedItem(null)
+                    setSelectedWord(null)
                     setShowCreditPopup(true)
                   }}
                 >
                   {item.name}
+                </button>
+              </li>
+            )
+          }
+
+          if ('isWotd' in item && item.isWotd) {
+            const wordItem = item as WordItem
+            const font = itemFonts[wordItem.id]
+            return (
+              <li key={wordItem.id} className="season-list-item">
+                <button
+                  type="button"
+                  className="season-item-button wotd-item-button"
+                  style={font ? { fontFamily: `"${font}", system-ui, sans-serif` } : undefined}
+                  onClick={() => {
+                    setSelectedItem(null)
+                    setShowCreditPopup(false)
+                    setSelectedWord(wordItem)
+                  }}
+                >
+                  {wordItem.name}
                 </button>
               </li>
             )
@@ -169,6 +258,7 @@ export function App() {
                 className="season-item-button"
                 style={font ? { fontFamily: `"${font}", system-ui, sans-serif` } : undefined}
                 onClick={() => {
+                  setSelectedWord(null)
                   setShowCreditPopup(false)
                   setSelectedItem(seasonItem)
                 }}
@@ -194,6 +284,36 @@ export function App() {
           <div className="date-popup" onClick={() => setSelectedItem(null)}>
             <div className="popup-title">{selectedItem.name}</div>
             <div className="popup-dates">{formatDateRange(selectedItem)}</div>
+          </div>
+        </div>
+      ) : null}
+
+      {selectedWord ? (
+        <div
+          className="popup-backdrop"
+          onClick={() => setSelectedWord(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="date-popup wotd-popup"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).tagName !== 'A') {
+                setSelectedWord(null)
+              }
+            }}
+          >
+            <div className="popup-title">{selectedWord.name}</div>
+            <div className="popup-dates">
+              <a
+                href={selectedWord.wotdHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wotd-popup-link"
+              >
+                {selectedWord.sourceLabel}
+              </a>
+            </div>
           </div>
         </div>
       ) : null}

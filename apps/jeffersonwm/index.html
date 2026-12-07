@@ -39,26 +39,7 @@
         ]
       }
     </script>
-    <!-- Google Analytics: set VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX to enable. -->
-    <script>
-      (() => {
-        const measurementId = '%VITE_GA_MEASUREMENT_ID%';
-        if (!measurementId || !measurementId.startsWith('G-')) {
-          return;
-        }
-
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = window.gtag || function gtag(){ window.dataLayer.push(arguments); };
-
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
-        document.head.appendChild(script);
-
-        window.gtag('js', new Date());
-        window.gtag('config', measurementId);
-      })();
-    </script>
+    <script defer src="/analytics-consent.js" data-ga-measurement-id="%VITE_GA_MEASUREMENT_ID%" data-consent-target="analytics-consent"></script>
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,9 +51,7 @@
     <style>
       :root {
         --frame: 42px;
-        --widget-top: 102px;
         --widget-width: 320px;
-        --widget-gap: 72px;
       }
 
       * {
@@ -104,13 +83,14 @@
 
       .layout {
         width: 100%;
+        min-height: calc(100vh - (var(--frame) * 2));
         display: block;
         position: relative;
         z-index: 1;
       }
 
       .page {
-        max-width: min(640px, calc(100vw - var(--widget-width) - var(--widget-gap) - (var(--frame) * 2)));
+        max-width: min(640px, calc(100vw - (var(--frame) * 2)));
       }
 
       .logo-wrapper {
@@ -161,9 +141,9 @@
       }
 
       .bottom-links {
-        position: fixed;
-        left: var(--frame);
-        bottom: var(--frame);
+        position: absolute;
+        left: 0;
+        bottom: 0;
         z-index: 2;
         display: flex;
         flex-direction: column;
@@ -314,16 +294,16 @@
       }
 
       .widget {
-        position: fixed;
-        top: var(--widget-top);
-        right: var(--frame);
+        position: relative;
+        margin-top: 72px;
+        margin-left: 0;
         width: min(var(--widget-width), calc(100vw - (var(--frame) * 2)));
       }
 
       .widget-panel {
         position: relative;
         width: 100%;
-        text-align: right;
+        text-align: left;
         color: #1a1a1a;
         font-palette: --widget-default;
       }
@@ -331,7 +311,8 @@
       .widget-time {
         display: block;
         width: 100%;
-        margin: 0 0 0.35rem auto;
+        margin: 0 0 0.35rem;
+        text-align: left;
         padding: 0;
         border: 0;
         background: transparent;
@@ -384,7 +365,7 @@
         color: inherit;
         font-family: inherit;
         cursor: pointer;
-        text-align: right;
+        text-align: left;
       }
 
       .widget-greeting {
@@ -436,9 +417,9 @@
         display: flex;
         width: 100%;
         align-items: center;
-        justify-content: flex-end;
+        justify-content: flex-start;
         gap: 0.7rem;
-        margin: 0 0 1.35rem auto;
+        margin: 0 0 1.35rem;
         padding: 0;
         border: 0;
         background: transparent;
@@ -466,12 +447,12 @@
       .widget-words {
         display: flex;
         flex-direction: column;
-        align-items: flex-end;
-        justify-content: flex-end;
+        align-items: flex-start;
+        justify-content: flex-start;
         gap: 0.22rem;
         opacity: 0.62;
         max-width: 100%;
-        text-align: right;
+        text-align: left;
       }
 
       .widget-word {
@@ -484,7 +465,7 @@
         letter-spacing: 0.04em;
         max-width: 100%;
         overflow: hidden;
-        text-align: right;
+        text-align: left;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -889,9 +870,9 @@
         }
 
         .widget {
-          position: static;
+          position: relative;
           width: 100%;
-          margin-top: 2.5rem;
+          margin-top: 72px;
         }
 
         .widget-panel {
@@ -919,8 +900,8 @@
         }
 
         .bottom-links {
-          position: static;
-          margin-top: 2.5rem;
+          position: absolute;
+          margin-top: 0;
         }
 
         .about-list {
@@ -981,7 +962,7 @@
           <img src="/favicon.svg" alt="" class="logo" />
         </div>
 
-        <h1>Jefferson Williams</h1>
+        <h1 id="site-display-name">Jefferson Williams</h1>
 
         <nav class="links" aria-label="Applications">
           <a
@@ -1090,7 +1071,10 @@
         >
           William Jefferson
         </a>
+        <div id="analytics-consent"></div>
       </div>
+
+    </div>
 
       <!-- Widget now reads from the JeffersonWM-owned API. -->
       <aside class="widget" aria-label="Homepage widget" hidden>
@@ -1105,7 +1089,6 @@
               <span class="widget-weather-icon" id="widget-weather-icon">•</span>
               <span class="widget-weather-temp" id="widget-weather-temp">--°</span>
             </button>
-          <div class="widget-words" id="widget-words"></div>
           <div class="widget-fonts-popup" id="widget-fonts-popup" hidden>
             <div class="widget-fonts-shell">
               <div class="widget-fonts-header">
@@ -1158,10 +1141,24 @@
         </section>
       </aside>
 
-    </div>
-
     <script>
       (() => {
+        const firstNames = [
+          'Bil', 'Bils', 'Bill', 'Bills', 'Billz', 'Bill$',
+          'Llibs', 'Billiam', 'Billiams', 'Billson', 'Billsons',
+          'Bil-Michael', 'Bil-Michel', 'William', 'Will-Michael', 'Will-Michaelson',
+          'Willson-Michaelson', 'Bill-Michaelson', 'Williamson Michaelson', 'Bills-Michaels'
+        ];
+        const lastNames = [
+          'Jefferson', 'Jeffersons', 'Jeferssen', 'Jeffson', 'Jeffsons', 'Jefssen'
+        ];
+        const displayName = document.getElementById('site-display-name');
+        if (displayName) {
+          const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+          const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+          displayName.textContent = `${firstName} ${lastName}`;
+        }
+
         const getVersion = entry => {
           if (typeof entry === 'string') {
             return entry;
@@ -1201,108 +1198,11 @@
 
     <script type="module">
       (() => {
-        document.querySelector('.widget')?.removeAttribute('hidden');
+    // Keep the widget implementation available without showing it on the home page.
+    // document.querySelector('.widget')?.removeAttribute('hidden');
 
         const WIDGET_API_BASE = (import.meta.env.VITE_WIDGET_API_BASE || '/api/widget').replace(/\/$/, '');
         const WEATHER_API_URL = 'https://api.open-meteo.com/v1/forecast?latitude=37.7811&longitude=-122.4883&current_weather=true&hourly=temperature_2m,weathercode&temperature_unit=fahrenheit&forecast_days=2';
-        const WORD_SOURCES = [
-          {
-            key: 'dictionary',
-            label: 'Dictionary.com',
-            fallbackHref: 'https://www.dictionary.com/word-of-the-day',
-            hrefForWord: word => `https://www.dictionary.com/browse/${encodeURIComponent(word)}`
-          },
-          {
-            key: 'merriam',
-            label: 'Merriam-Webster',
-            fallbackHref: 'https://www.merriam-webster.com/word-of-the-day',
-            hrefForWord: word => `https://www.merriam-webster.com/dictionary/${encodeURIComponent(word)}`
-          },
-          {
-            key: 'wiktionary',
-            label: 'Wiktionary',
-            fallbackHref: 'https://en.wiktionary.org/wiki/Wiktionary:Word_of_the_day',
-            hrefForWord: word => `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}`
-          },
-          {
-            key: 'vocabulary',
-            label: 'Vocabulary.com',
-            fallbackHref: 'https://www.vocabulary.com/word-of-the-day/',
-            hrefForWord: word => `https://www.vocabulary.com/dictionary/${encodeURIComponent(word)}`
-          }
-          // Paused extra daily-discovery sources. Keep commented for easy re-enable later.
-          /*
-          ,
-          {
-            key: 'datamuse',
-            label: 'Datamuse',
-            fallbackHref: 'https://www.datamuse.com/',
-            hrefForWord: word => `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}`
-          },
-          {
-            key: 'loc',
-            label: 'Library of Congress',
-            fallbackHref: 'https://id.loc.gov/authorities/subjects.html'
-          },
-          {
-            key: 'ols4',
-            label: 'OLS4',
-            fallbackHref: 'https://www.ebi.ac.uk/ols4/',
-            hrefForWord: word => `https://www.ebi.ac.uk/ols4/api/search?q=${encodeURIComponent(word)}`
-          },
-          {
-            key: 'mesh',
-            label: 'MeSH',
-            fallbackHref: 'https://id.nlm.nih.gov/mesh/'
-          },
-          {
-            key: 'pubchem',
-            label: 'PubChem',
-            fallbackHref: 'https://pubchem.ncbi.nlm.nih.gov/',
-            hrefForWord: word => `https://pubchem.ncbi.nlm.nih.gov/#query=${encodeURIComponent(word)}`
-          },
-          {
-            key: 'musicbrainz',
-            label: 'MusicBrainz',
-            fallbackHref: 'https://musicbrainz.org/genres',
-            hrefForWord: word => `https://musicbrainz.org/search?query=${encodeURIComponent(word)}&type=tag&method=indexed`
-          },
-          {
-            key: 'sportsdb',
-            label: 'TheSportsDB',
-            fallbackHref: 'https://www.thesportsdb.com/',
-            hrefForWord: word => `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(word)}`
-          },
-          {
-            key: 'mealdb',
-            label: 'TheMealDB',
-            fallbackHref: 'https://www.themealdb.com/',
-            hrefForWord: word => `https://www.themealdb.com/browse.php?c=${encodeURIComponent(word)}`
-          },
-          {
-            key: 'tvmaze',
-            label: 'TVMaze',
-            fallbackHref: 'https://www.tvmaze.com/',
-            hrefForWord: word => `https://www.tvmaze.com/search?q=${encodeURIComponent(word)}`
-          },
-          {
-            key: 'gbif',
-            label: 'GBIF',
-            fallbackHref: 'https://www.gbif.org/species/search',
-            hrefForWord: word => `https://www.gbif.org/species/search?q=${encodeURIComponent(word)}`
-          },
-          {
-            key: 'nasaApod',
-            label: 'NASA APOD',
-            fallbackHref: 'https://apod.nasa.gov/apod/astropix.html'
-          },
-          {
-            key: 'wikipediaPotd',
-            label: 'Wikipedia POTD',
-            fallbackHref: 'https://api.wikimedia.org/feed/v1/wikipedia/en/featured'
-          }
-          */
-        ];
         const getPacificDateKey = (date = new Date()) => {
           const parts = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'America/Los_Angeles',
@@ -1318,28 +1218,6 @@
         // Special dates follow the same local calendar as the displayed clock.
         const getWidgetDateKey = (date = new Date()) =>
           `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-        const buildFallbackWordsPayload = () => ({
-          pacificDateKey: getPacificDateKey(),
-          generatedAt: new Date().toISOString(),
-          sources: WORD_SOURCES.map(source => ({
-            key: source.key,
-            label: source.label,
-            word: null,
-            display: source.label,
-            href: source.fallbackHref,
-            fallbackHref: source.fallbackHref,
-            ok: false,
-            fallback: true,
-            providerType: 'fallback',
-            note: 'Using fallback label until the widget API returns a live word.',
-            checkedAt: new Date().toISOString()
-          })),
-          words: WORD_SOURCES.reduce((acc, source) => {
-            acc[source.key] = source.label;
-            return acc;
-          }, {})
-        });
-        const FALLBACK_WORDS = buildFallbackWordsPayload();
         const elements = {
           greeting: document.getElementById('widget-greeting'),
           location: document.getElementById('widget-location'),
@@ -1349,7 +1227,6 @@
           weather: document.getElementById('widget-weather'),
           weatherIcon: document.getElementById('widget-weather-icon'),
           weatherTemp: document.getElementById('widget-weather-temp'),
-          words: document.getElementById('widget-words'),
           fontsPopup: document.getElementById('widget-fonts-popup'),
           fontsList: document.getElementById('widget-fonts-list'),
           fontsClose: document.getElementById('widget-fonts-close'),
@@ -1414,7 +1291,6 @@
         let eventsLoaded = false;
         let editingEventId = null;
         let savingFontName = null;
-        let currentWordsPayload = FALLBACK_WORDS;
         let widgetMidnightRefreshTimer = null;
         const WIDGET_FONT_WEIGHT_MIN = 1;
         const WIDGET_FONT_WEIGHT_MAX = 5;
@@ -1500,117 +1376,18 @@
 
         const getEventTitle = event => String(event?.title || event?.name || '').trim();
 
-        const normalizeWordsPayload = payload => {
-          if (payload && Array.isArray(payload.sources)) {
-            const sourceMap = new Map(payload.sources.map(source => [source.key, source]));
-            return {
-              pacificDateKey: String(payload.pacificDateKey || getPacificDateKey()),
-              generatedAt: payload.generatedAt || new Date().toISOString(),
-              sources: WORD_SOURCES.map(source => {
-                const incoming = sourceMap.get(source.key);
-                const display = String(incoming?.display || incoming?.word || source.label).trim() || source.label;
-                const href = typeof incoming?.href === 'string' && incoming.href
-                  ? incoming.href
-                  : incoming?.word
-                    ? source.hrefForWord(incoming.word)
-                    : source.fallbackHref;
-                return {
-                  key: source.key,
-                  label: source.label,
-                  word: typeof incoming?.word === 'string' && incoming.word ? incoming.word : null,
-                  display,
-                  href,
-                  fallbackHref: source.fallbackHref,
-                  ok: Boolean(incoming?.ok),
-                  fallback: incoming ? Boolean(incoming.fallback) : true,
-                  providerType: incoming?.providerType || 'fallback',
-                  note: typeof incoming?.note === 'string' ? incoming.note : 'No source note available.',
-                  checkedAt: incoming?.checkedAt || payload.generatedAt || new Date().toISOString()
-                };
-              }),
-              words: payload.words || {}
-            };
-          }
-
-          if (payload && typeof payload === 'object') {
-            return {
-              pacificDateKey: getPacificDateKey(),
-              generatedAt: new Date().toISOString(),
-              sources: WORD_SOURCES.map(source => {
-                const display = String(payload[source.key] || source.label).trim() || source.label;
-                const fallback = display.localeCompare(source.label, undefined, { sensitivity: 'base' }) === 0;
-                return {
-                  key: source.key,
-                  label: source.label,
-                  word: fallback ? null : display,
-                  display,
-                  href: fallback ? source.fallbackHref : source.hrefForWord(display),
-                  fallbackHref: source.fallbackHref,
-                  ok: !fallback,
-                  fallback,
-                  providerType: 'legacy',
-                  note: fallback
-                    ? 'Legacy widget response used the fallback label.'
-                    : 'Legacy widget response returned a live word.',
-                  checkedAt: new Date().toISOString()
-                };
-              }),
-              words: payload
-            };
-          }
-
-          return buildFallbackWordsPayload();
-        };
-
+        let lastPacificDateKey = getPacificDateKey();
         const scheduleWidgetMidnightRefresh = () => {
           if (widgetMidnightRefreshTimer) {
             window.clearInterval(widgetMidnightRefreshTimer);
           }
           widgetMidnightRefreshTimer = window.setInterval(async () => {
-            if (getPacificDateKey() !== currentWordsPayload.pacificDateKey) {
+            const currentDateKey = getPacificDateKey();
+            if (currentDateKey !== lastPacificDateKey) {
+              lastPacificDateKey = currentDateKey;
               await refreshWidgetData();
             }
           }, 60 * 1000);
-        };
-
-        const renderWords = payload => {
-          currentWordsPayload = normalizeWordsPayload(payload);
-          scheduleWidgetMidnightRefresh();
-
-          const sources = currentWordsPayload.sources.map(source => ({
-            key: source.key,
-            label: source.display,
-            href: source.href,
-            providerType: source.providerType
-          }));
-
-          const wordsMarkup = sources.map(source => `
-            <a class="widget-word${source.providerType === 'photo' ? ' widget-word--break' : ''}" href="${source.href}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(source.label)}">${source.label}</a>
-          `).join('');
-
-          const typefaceLabel = escapeHtml(currentWidgetFont?.name || 'IBM Plex Sans Condensed');
-
-          elements.words.innerHTML = `${wordsMarkup}
-            <span class="widget-typeface-row">
-              <button class="widget-word widget-word--button" id="widget-typeface" type="button">${typefaceLabel}</button>
-              <button class="widget-refresh" id="widget-refresh" type="button" title="Refresh widget" aria-label="Refresh widget">&#8635;</button>
-            </span>
-          `;
-
-          const typefaceButton = document.getElementById('widget-typeface');
-          const refreshButton = document.getElementById('widget-refresh');
-          typefaceButton?.addEventListener('click', event => {
-            event.preventDefault();
-            if (elements.fontsPopup.hidden) {
-              openFontsPopup();
-            } else {
-              closeFontsPopup();
-            }
-          });
-          refreshButton?.addEventListener('click', async event => {
-            event.preventDefault();
-            await refreshWidgetData();
-          });
         };
 
         const formatEventDate = dateStr => {
@@ -1796,11 +1573,6 @@
           }
         };
 
-        const fetchDailyWords = async () => {
-          const words = await fetchJson(`${WIDGET_API_BASE}/wotd`, FALLBACK_WORDS);
-          return normalizeWordsPayload(words || FALLBACK_WORDS);
-        };
-
         const requestJson = async (url, options) => {
           const response = await fetch(url, {
             credentials: isWidgetApiRequest(url) ? 'include' : 'same-origin',
@@ -1967,15 +1739,13 @@
 
         const refreshWidgetData = async () => {
           const resolvedWidget = await fetchJson(`${WIDGET_API_BASE}/resolved`, null);
-          const [fonts, words, weather] = await Promise.all([
+          const [fonts, weather] = await Promise.all([
             fetchJson(`${WIDGET_API_BASE}/fonts`, []),
-            fetchDailyWords(),
             fetchJson(buildWeatherApiUrl(resolvedWidget), null)
           ]);
 
           renderGreeting();
           applyRandomFont(fonts);
-          renderWords(words || FALLBACK_WORDS);
           applyResolvedWidgetState(resolvedWidget);
 
           if (weather && weather.current_weather && weather.hourly) {
@@ -2110,8 +1880,6 @@
 
           await refreshWidgetData();
         };
-
-        renderWords(FALLBACK_WORDS);
         loadWidget();
 
         document.querySelectorAll('[data-auth-mode]').forEach(button => {

@@ -1,0 +1,9 @@
+{
+  "secret": "the-feed-secret",
+  "title": "Pygmalion — Google TV wake alarm and ambient media hub",
+  "content": "<p>Tonight we launched <strong>Pygmalion</strong>, a native Google TV alarm system and media streaming hub designed specifically for TCL Android TV displays.</p><p>Key architecture and features:</p><ul><li><strong>Standby Display Wake:</strong> Utilizes <code>AlarmManager.setAlarmClock()</code> combined with screen wake locks and window flags (<code>setShowWhenLocked</code>, <code>setTurnScreenOn</code>) to pierce low-power TV standby and ignite the screen right at wake time.</li><li><strong>Jetpack Compose for TV:</strong> 100% remote control (D-pad) navigation with clean 10-foot typography, high-res wallpaper display with contrast dimming, and quick Snooze/Dismiss controls.</li><li><strong>Jetpack Media3 / ExoPlayer Audio Engine:</strong> Background/foreground audio playback supporting website audio streaming alongside bundled local chimes, complete with a 30-second volume fade-in for gentle waking.</li><li><strong>Local Media & API Hub:</strong> Dedicated Express service (port 8055) serving custom audio, 4K wallpapers, video backdrops, and media status endpoints to the TV app.</li><li><strong>Monorepo Integration:</strong> Scaffolded in <code>jeffersonwm/apps/pygmalion</code> with central build stamping and an assembled 16.8 MB debug APK ready for Android TV emulator and TCL hardware sideloading.</li></ul>",
+  "url": "https://jeffersonwm.com/pygmalion/",
+  "source": "manual",
+  "external_id": "pygmalion-google-tv-alarm-launch-2026-10-30",
+  "created_at": "2026-10-30 21:45:00"
+}

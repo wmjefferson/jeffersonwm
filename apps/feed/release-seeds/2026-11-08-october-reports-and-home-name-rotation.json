@@ -1,0 +1,9 @@
+{
+  "secret": "the-feed-secret",
+  "title": "October reports published and JeffersonWM home name rotation",
+  "content": "<p>The October 2026 Codex and Antigravity development reports are now available from JeffersonWM Project Activity.</p><ul><li><strong>Reports:</strong> both monthly reports were copied into the public Project Activity report library, added to the Available Reports selector, published, and checked live.</li><li><strong>Home title:</strong> the JeffersonWM homepage now chooses a playful first/last display-name combination on each load from 20 first names and 6 last names - 120 possible combinations.</li><li><strong>Identity stays stable:</strong> the randomized title is presentation-only; the canonical metadata, structured data, and footer identity remain William Jefferson.</li></ul>",
+  "url": "https://jeffersonwm.com/project-activity/",
+  "source": "manual",
+  "external_id": "october-reports-home-name-rotation-2026-11-08",
+  "created_at": "2026-11-08 19:53:27"
+}

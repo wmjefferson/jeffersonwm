@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gazillions</title>
+    <link rel="stylesheet" href="queue.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">LOCAL DOWNLOAD QUEUE</p>
+        <div class="header-main">
+          <h1>Gazillions</h1>
+          <nav class="nav-tabs" aria-label="Views">
+            <button id="tab-btn-queue" class="tab-button active" type="button">Queue <span id="queue-badge" class="badge">0</span></button>
+            <button id="tab-btn-history" class="tab-button" type="button">History <span id="history-badge" class="badge">0</span></button>
+            <button id="tab-btn-rules" class="tab-button" type="button">URL Rules <span id="rules-badge" class="badge">0</span></button>
+          </nav>
+        </div>
+      </header>
+
+      <!-- QUEUE VIEW -->
+      <div id="view-queue" class="view-panel active">
+        <details class="add-panel accordion">
+          <summary class="accordion-summary">
+            <div class="accordion-title-wrap">
+              <h2 id="add-title">Add direct URLs</h2>
+              <span class="accordion-subtext">Paste image links or JSON text</span>
+            </div>
+            <span class="accordion-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="accordion-content">
+            <p class="accordion-desc">One URL per line, or paste text/JSON with embedded image links. URLs are rewritten according to your active rules and validated before download.</p>
+            <textarea id="url-input" spellcheck="false" placeholder="https://example.com/image.jpg&#10;or paste JSON / text with image URLs"></textarea>
+            <div class="actions">
+              <button id="add-urls" class="primary" type="button">Add to queue</button>
+              <span id="notice" role="status"></span>
+            </div>
+          </div>
+        </details>
+
+        <section class="queue-panel" aria-labelledby="queue-title">
+          <div class="queue-heading">
+            <div class="queue-heading-title">
+              <h2 id="queue-title">Queued images</h2>
+              <p id="queue-summary">Loading queue...</p>
+            </div>
+            <div class="queue-actions-row">
+              <input id="select-all" type="checkbox" aria-label="Select all downloadable images" title="Select all downloadable images" />
+              <div class="actions">
+                <button id="download-all" class="primary" type="button">Download individually</button>
+                <button id="download-selected" type="button">Download selected as ZIP</button>
+                <button id="clear-queue" type="button">Clear queue</button>
+              </div>
+            </div>
+          </div>
+          <ol id="queue-list" class="queue-list"></ol>
+        </section>
+      </div>
+
+      <!-- HISTORY VIEW -->
+      <div id="view-history" class="view-panel" hidden>
+        <section class="history-panel" aria-labelledby="history-title">
+          <div class="queue-heading">
+            <div class="queue-heading-title">
+              <h2 id="history-title">Download History</h2>
+              <p id="history-summary">0 downloaded files recorded.</p>
+            </div>
+            <div class="history-controls-row">
+              <div class="history-search-group">
+                <div class="history-search-wrap">
+                  <input id="history-search" type="search" placeholder="Live search filename, URL, or domain..." autocomplete="off" />
+                  <button id="history-search-clear" class="search-clear-btn" type="button" title="Clear search" hidden>&times;</button>
+                </div>
+                <div class="history-filter-select-wrap">
+                  <label for="history-domain-filter">Domain:</label>
+                  <select id="history-domain-filter" class="history-select-inline">
+                    <option value="">All Domains</option>
+                  </select>
+                </div>
+                <div class="history-page-size-wrap">
+                  <label for="history-page-size">Per page:</label>
+                  <select id="history-page-size" class="history-select-inline">
+                    <option value="50" selected>50</option>
+                    <option value="100">100</option>
+                    <option value="200">200</option>
+                  </select>
+                </div>
+              </div>
+              <div class="actions">
+                <button id="history-requeue-selected" type="button" disabled>Re-queue selected</button>
+                <button id="history-delete-selected" type="button" disabled>Delete selected</button>
+                <button id="history-export-csv" type="button">Export CSV</button>
+                <button id="history-export-json" type="button">Export JSON</button>
+                <button id="history-clear-all" type="button">Clear history</button>
+              </div>
+            </div>
+            <div class="history-select-row">
+              <label class="history-select-all-label">
+                <input id="history-select-all" type="checkbox" aria-label="Select all on this page" title="Select all on this page" />
+                <span id="history-select-all-text">Select all on this page</span>
+              </label>
+              <div id="history-pagination-top" class="pagination-bar" hidden>
+                <button id="history-prev-top" class="pagination-btn" type="button" disabled>&laquo; Prev</button>
+                <span id="history-page-info-top" class="pagination-info">Page 1 of 1</span>
+                <button id="history-next-top" class="pagination-btn" type="button" disabled>Next &raquo;</button>
+              </div>
+              <span id="history-notice" role="status"></span>
+            </div>
+          </div>
+          <ol id="history-list" class="queue-list history-list"></ol>
+          <div id="history-pagination-bottom" class="pagination-bar pagination-bottom" hidden>
+            <button id="history-prev-bottom" class="pagination-btn" type="button" disabled>&laquo; Prev</button>
+            <span id="history-page-info-bottom" class="pagination-info">Page 1 of 1</span>
+            <button id="history-next-bottom" class="pagination-btn" type="button" disabled>Next &raquo;</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- URL RULES VIEW -->
+      <div id="view-rules" class="view-panel" hidden>
+        <section class="rules-panel" aria-labelledby="rules-title">
+          <div>
+            <h2 id="rules-title">URL Rewrite Rules</h2>
+            <p>Automatically look for specific strings or patterns in image URLs and replace them (e.g. converting New York Times <code>articleLarge</code> to <code>superJumbo</code>, or stripping dimension suffixes like <code>-1024x683</code> on TIME / WordPress).</p>
+          </div>
+
+          <div class="rules-sub-card">
+            <h3 class="rules-sub-title">Add Rewrite Rule</h3>
+            <div class="rule-form-grid">
+              <label>
+                <span class="field-label">Rule Name</span>
+                <input id="rule-name-input" type="text" placeholder="e.g. NYT: Upgrade to superJumbo" />
+              </label>
+              <label>
+                <span class="field-label">Domain (optional)</span>
+                <input id="rule-domain-input" type="text" placeholder="e.g. static01.nyt.com (or leave empty for all)" />
+              </label>
+              <label>
+                <span class="field-label">Look for string / pattern</span>
+                <input id="rule-search-input" type="text" placeholder="e.g. articleLarge" />
+              </label>
+              <label>
+                <span class="field-label">Replace with</span>
+                <input id="rule-replace-input" type="text" placeholder="e.g. superJumbo" />
+              </label>
+            </div>
+            <div class="rule-form-options">
+              <label class="checkbox-label">
+                <input id="rule-regex-input" type="checkbox" />
+                <span>Treat search string as Regular Expression (RegExp)</span>
+              </label>
+              <label class="checkbox-label">
+                <input id="rule-decode-input" type="checkbox" />
+                <span>Decode URL characters (%2F, %3A, etc.)</span>
+              </label>
+            </div>
+            <div class="actions">
+              <button id="rule-add-button" class="primary" type="button">Add Rule</button>
+              <span id="rules-notice" role="status"></span>
+            </div>
+          </div>
+
+          <div class="rules-sub-card">
+            <h3 class="rules-sub-title">Interactive Rule Tester</h3>
+            <p class="rules-sub-desc">Paste any URL to verify how your active rewrite rules transform it.</p>
+            <div class="tester-row">
+              <input id="tester-input" type="text" placeholder="https://static01.nyt.com/images/2026/11/15/multimedia/sample-articleLarge.jpg?quality=75&amp;auto=avif" />
+              <button id="tester-run-button" type="button">Test Rule</button>
+            </div>
+            <div id="tester-result" class="tester-result" hidden></div>
+          </div>
+
+          <div class="rules-sub-card">
+            <div class="existing-rules-header">
+              <h3 class="rules-sub-title">Active Rewrite Rules</h3>
+              <div class="actions">
+                <button id="rules-apply-queue" type="button">Apply to current queue</button>
+                <button id="rules-reset-defaults" type="button">Reset to presets</button>
+              </div>
+            </div>
+            <ul id="rules-list" class="rules-list"></ul>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Templates -->
+    <template id="queue-item-template">
+      <li class="queue-item">
+        <input class="select-item" type="checkbox" aria-label="Select image for ZIP download" />
+        <a class="preview-link queue-preview-link" target="_blank" rel="noreferrer" title="Open full image in new tab">
+          <img class="preview" alt="" loading="lazy" decoding="async" />
+        </a>
+        <div class="item-detail">
+          <div class="item-title-row">
+            <a class="url" target="_blank" rel="noreferrer"></a>
+            <span class="badge-rewritten" hidden title="URL was transformed by rewrite rule">Rewritten</span>
+          </div>
+          <p class="source"></p>
+          <p class="status"></p>
+        </div>
+        <div class="item-actions">
+          <button class="download-one" type="button">Download</button>
+          <button class="remove-one" type="button">Remove</button>
+        </div>
+      </li>
+    </template>
+
+    <template id="history-item-template">
+      <li class="queue-item history-item">
+        <input class="history-select-item" type="checkbox" aria-label="Select history item" />
+        <a class="preview-link history-preview-link" target="_blank" rel="noreferrer" title="Open full image in new tab">
+          <img class="preview" alt="" loading="lazy" decoding="async" />
+        </a>
+        <div class="item-detail">
+          <div class="item-title-row">
+            <a class="history-filename-link" target="_blank" rel="noreferrer" title="Open full image in new tab">
+              <span class="history-filename"></span>
+            </a>
+            <span class="badge-download-type"></span>
+            <button type="button" class="history-domain-pill" title="Filter by this domain" hidden></button>
+          </div>
+          <a class="url history-url" target="_blank" rel="noreferrer" title="Open full image in new tab"></a>
+          <p><a class="source history-source" target="_blank" rel="noreferrer" title="Open original source webpage"></a></p>
+          <p class="history-time"></p>
+        </div>
+        <div class="item-actions">
+          <a class="history-open-btn action-link-btn" target="_blank" rel="noreferrer" title="Open full image in new tab">Open ↗</a>
+          <button class="history-requeue-one" type="button">Re-queue</button>
+          <button class="history-copy-one" type="button">Copy URL</button>
+          <button class="history-remove-one" type="button">Remove</button>
+        </div>
+      </li>
+    </template>
+
+    <template id="rule-item-template">
+      <li class="rule-item">
+        <label class="rule-toggle-label" title="Enable or disable rule">
+          <input class="rule-enabled-checkbox" type="checkbox" />
+        </label>
+        <div class="rule-info">
+          <div class="rule-info-header">
+            <strong class="rule-name"></strong>
+            <span class="rule-domain-tag"></span>
+            <span class="rule-regex-tag" hidden>RegExp</span>
+          </div>
+          <div class="rule-transformation">
+            <code class="rule-search-code"></code>
+            <span class="arrow">&rarr;</span>
+            <code class="rule-replace-code"></code>
+          </div>
+        </div>
+        <div class="rule-actions">
+          <button class="rule-delete-button" type="button">Delete</button>
+        </div>
+      </li>
+    </template>
+
+    <script src="queue.js"></script>
+  </body>
+</html>

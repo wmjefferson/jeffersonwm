@@ -146,6 +146,43 @@ app.get('/api/items', async (_req, res) => {
   res.json({ ok: true, items: seasonItems })
 })
 
+let cachedWotd: { data: unknown; timestamp: number } | null = null
+const CACHE_TTL_MS = 10 * 60 * 1000 // 10 minutes
+
+app.get('/api/words', async (req, res) => {
+  const force = req.query.fresh === '1' || req.query.refresh === '1'
+  const now = Date.now()
+  if (!force && cachedWotd && now - cachedWotd.timestamp < CACHE_TTL_MS) {
+    res.json(cachedWotd.data)
+    return
+  }
+
+  try {
+    const targetUrl = force
+      ? 'https://api-jeffersonwm.jeffersonwm.com/api/widget/wotd?fresh=1'
+      : 'https://api-jeffersonwm.jeffersonwm.com/api/widget/wotd'
+    const response = await fetch(targetUrl, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+    })
+    if (response.ok) {
+      const data = await response.json()
+      cachedWotd = { data, timestamp: now }
+      res.json(data)
+      return
+    }
+  } catch (error) {
+    console.warn('Scallions could not fetch WOTD from widget API:', error)
+  }
+
+  if (cachedWotd) {
+    res.json(cachedWotd.data)
+    return
+  }
+
+  res.json({ ok: false, sources: [] })
+})
+
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.resolve(process.cwd(), 'dist')))
   app.use((_req, res) => {

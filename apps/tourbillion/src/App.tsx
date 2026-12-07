@@ -478,6 +478,7 @@ export default function App() {
           trail,
           multicolor,
           hue: hueRef.current,
+          timeMs: nowMs,
         });
       } else if (mode === 'matrix') {
         renderMatrixFrame({

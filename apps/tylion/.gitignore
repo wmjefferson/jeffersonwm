@@ -1,0 +1,14 @@
+node_modules/
+frontend/dist/
+backend/dist/
+release/
+logs/
+data/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+*.token
+*.key
+.vscode/sftp.json

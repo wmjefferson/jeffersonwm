@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scallions-cache-v1'
+const CACHE_NAME = 'scallions-cache-v2'
 
 const PRECACHE_URLS = [
   './',
@@ -27,6 +27,22 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('fetch', (event) => {
+  // Navigation requests: Network first with cache fallback
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy))
+          }
+          return networkResponse
+        })
+        .catch(() => caches.match(event.request))
+    )
+    return
+  }
+
   const url = new URL(event.request.url)
 
   // Cache Google Fonts (CSS & woff2) and app assets

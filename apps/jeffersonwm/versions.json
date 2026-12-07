@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-10-19T02:16:40.313Z",
+  "updatedAt": "2026-11-28T02:02:59.783Z",
   "apps": {
     "jeffersonwm": {
       "label": "JeffersonWM",
@@ -8,8 +8,8 @@
     },
     "feed": {
       "label": "Feed",
-      "version": "0.2.12",
-      "updatedAt": "2026-10-18 19:16 PDT"
+      "version": "0.2.13",
+      "updatedAt": "2026-11-08 19:54 PST"
     },
     "vermilion": {
       "label": "Vermilion",
@@ -78,13 +78,13 @@
     },
     "aphelion": {
       "label": "Aphelion",
-      "version": "0.8.0",
-      "updatedAt": "2026-09-24 21:55 PDT"
+      "version": "0.8.1",
+      "updatedAt": "2026-11-08 20:05 PST"
     },
     "auth-jeffersonwm": {
       "label": "Auth / Multimillion",
-      "version": "0.5.3",
-      "updatedAt": "2026-10-14 19:41 PDT"
+      "version": "0.5.4",
+      "updatedAt": "2026-11-22 19:33 PST"
     },
     "billionaire": {
       "label": "Billionaire",
@@ -93,8 +93,18 @@
     },
     "scallions": {
       "label": "Scallions",
+      "version": "0.2.1",
+      "updatedAt": "2026-11-08 20:06 PST"
+    },
+    "gazillions": {
+      "label": "Gazillions",
       "version": "0.2.0",
-      "updatedAt": "2026-10-17 19:46 PDT"
+      "updatedAt": "2026-11-21 17:39 PST"
+    },
+    "tylion": {
+      "label": "Tylion",
+      "version": "0.2.4",
+      "updatedAt": "2026-11-27 18:02 PST"
     }
   }
 }

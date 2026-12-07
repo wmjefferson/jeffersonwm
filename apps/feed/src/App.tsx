@@ -3069,6 +3069,7 @@ export default function App() {
       <footer className="site-footer" aria-label="Site footer">
         <span>© 2026 <a href="https://jeffersonwm.com">Jefferson Williams</a>. All rights reserved.</span>
         <a href="https://github.com/wmjefferson" target="_blank" rel="noreferrer">GitHub.</a>
+        <div id="analytics-consent"></div>
       </footer>
     </div>
   );

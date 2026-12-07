@@ -172,6 +172,7 @@ interface StagingViewProps {
     isMissing?: boolean;
   }>;
   onBack?: () => void;
+  onUnstage: (paths: string[]) => void;
   onDownload: (options: DownloadOptions) => void;
   isDownloading: boolean;
   onOpenLightbox: (img: string) => void;
@@ -214,6 +215,8 @@ interface Rule {
 export default function StagingView({
   selectedImages,
   selectedMetadata,
+  onBack,
+  onUnstage,
   onDownload,
   isDownloading,
   onOpenLightbox,
@@ -236,8 +239,8 @@ export default function StagingView({
     new Set(selectedImages.filter(img => !selectedMetadata?.[img]?.isMissing))
   );
   
-  const [enableDimensions, setEnableDimensions] = useState<boolean>(true);
-  const [enableFilesize, setEnableFilesize] = useState<boolean>(true);
+  const [enableDimensions, setEnableDimensions] = useState<boolean>(false);
+  const [enableFilesize, setEnableFilesize] = useState<boolean>(false);
   const [resizeWidth, setResizeWidth] = useState<number>(800);
   const [resizeHeight, setResizeHeight] = useState<number>(800);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
@@ -280,6 +283,21 @@ export default function StagingView({
     }
     setSelectedForDownload(newSet);
   };
+
+  const selectableImages = useMemo(
+    () => selectedImages.filter(img => !selectedMetadata?.[img]?.isMissing),
+    [selectedImages, selectedMetadata],
+  );
+  const allSelectableImagesSelected =
+    selectableImages.length > 0 && selectableImages.every(img => selectedForDownload.has(img));
+
+  useEffect(() => {
+    const stagedImages = new Set(selectedImages);
+    setSelectedForDownload(current => {
+      const next = new Set([...current].filter(img => stagedImages.has(img)));
+      return next.size === current.size ? current : next;
+    });
+  }, [selectedImages]);
 
   const computedNames = useMemo(() => {
     const names: Record<string, string> = {};
@@ -456,21 +474,26 @@ export default function StagingView({
           </p>
         </div>
         <div className="flex flex-nowrap items-center gap-3 overflow-x-auto pb-1">
+          {onBack && (
+            <button onClick={onBack} className={secondaryButtonClass}>
+              Back
+            </button>
+          )}
           <button
-            onClick={() => setSelectedForDownload(new Set(selectedImages))}
-            disabled={selectedForDownload.size === selectedImages.length}
+            onClick={() => setSelectedForDownload(allSelectableImagesSelected ? new Set() : new Set(selectableImages))}
+            disabled={selectableImages.length === 0}
             className={secondaryButtonClass}
           >
             <Check size={12} strokeWidth={2.5} />
             Select All
           </button>
           <button 
-            onClick={() => setSelectedForDownload(new Set())}
+            onClick={() => onUnstage(Array.from(selectedForDownload))}
             disabled={selectedForDownload.size === 0}
             className={secondaryButtonClass}
           >
             <X size={12} strokeWidth={2.5} />
-            Clear Selection
+            {allSelectableImagesSelected ? 'Clear All' : 'Clear Selection'}
           </button>
           {!isLocalMode && (
             <div className="relative">

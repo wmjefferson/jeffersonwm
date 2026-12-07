@@ -1,0 +1,9 @@
+{
+  "secret": "the-feed-secret",
+  "title": "Gazillions image-intake extension reaches a usable first milestone",
+  "content": "<p>Gazillions is now a working local Chrome/Edge image-intake extension for gathering direct image downloads into a reviewable queue.</p><ul><li><strong>Collection:</strong> right-click images, direct-image links, and gallery controls without interrupting browsing; the queue opens only when it is time to review.</li><li><strong>Review and download:</strong> links are validated as images, unavailable entries explain their status, new valid items begin selected, and selected batches can download locally as ZIP files or individually.</li><li><strong>Artvee:</strong> the public Standard download control now resolves to Artvee's signed JPEG instead of the lower-resolution page preview.</li><li><strong>Direction:</strong> Gazillions will become the acquisition layer for Perihelion staging, then share a durable asset/provenance model with Millionfold preparation and Vermilion curation, sharing, and downloads.</li></ul>",
+  "url": "https://jeffersonwm.com/project-activity/",
+  "source": "manual",
+  "external_id": "gazillions-image-intake-milestone-2026-11-12",
+  "created_at": "2026-11-12 20:30:00"
+}

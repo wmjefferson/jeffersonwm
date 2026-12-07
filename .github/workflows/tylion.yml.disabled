@@ -1,0 +1,23 @@
+name: Tylion checks
+on:
+  push:
+    paths: ['apps/tylion/**', '.github/workflows/tylion.yml']
+  pull_request:
+    paths: ['apps/tylion/**', '.github/workflows/tylion.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/tylion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/tylion/package-lock.json
+      - run: npm ci
+      - run: npm run check

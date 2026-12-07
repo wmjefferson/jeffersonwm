@@ -1,0 +1,14 @@
+<resources>
+    <style name="Theme.Pygmalion" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorPrimary">@color/primary</item>
+    </style>
+
+    <style name="Theme.Pygmalion.FullScreen" parent="Theme.Pygmalion">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:showWhenLocked">true</item>
+        <item name="android:turnScreenOn">true</item>
+        <item name="android:keepScreenOn">true</item>
+    </style>
+</resources>

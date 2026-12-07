@@ -1616,6 +1616,18 @@ export default function App() {
     setPage(1);
   };
 
+  const unstageImages = (paths: string[]) => {
+    if (paths.length === 0) {
+      return;
+    }
+
+    const pathsToRemove = new Set(paths);
+    setSelectedImages(current => new Set([...current].filter(path => !pathsToRemove.has(path))));
+    setSelectedMetadata(current => Object.fromEntries(
+      Object.entries(current).filter(([path]) => !pathsToRemove.has(path)),
+    ));
+  };
+
   const totalVisibleItems = showSelectedOnly ? visibleEntries.length : serverTotalItems;
   const visibleFolderCount = folders.length;
   const selectedFileTone = selectedImage ? getFileTypeTone(selectedImage) : null;
@@ -4100,6 +4112,11 @@ export default function App() {
           <StagingView
             selectedImages={stagedImages}
             selectedMetadata={selectedMetadata}
+            onBack={() => {
+              setView('gallery');
+              queueHistoryUpdate('push');
+            }}
+            onUnstage={unstageImages}
             onDownload={handleDownload}
             isDownloading={isDownloading}
             onOpenLightbox={openLightbox}

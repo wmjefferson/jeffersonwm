@@ -7,6 +7,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const dotcomsRoot = path.resolve(repoRoot, '..');
 
 const appRegistry = {
+  tylion: monorepoApp('Tylion', 'tylion', 'tylion'),
   aphelion: monorepoApp('Aphelion', 'aphelion', 'aphelion'),
   billionaire: monorepoApp('Billionaire', 'billionaire', 'billionaire'),
   bill: monorepoApp('Billionaire', 'billionaire', 'bill'),
@@ -41,6 +42,8 @@ const appRegistry = {
   scallions: monorepoApp('Scallions', 'scallions', 'scallions'),
   scallion: monorepoApp('Scallions', 'scallions', 'scallion'),
   scall: monorepoApp('Scallions', 'scallions', 'scall'),
+  gazillions: monorepoApp('Gazillions', 'gazillions', 'gazillions'),
+  gaz: monorepoApp('Gazillions', 'gazillions', 'gaz'),
 };
 
 function monorepoApp(label, slug, logKey = slug) {
@@ -136,6 +139,7 @@ function main() {
   }
 
   const loggedBuildArgs = ['scripts/logged-build.mjs', '--app', appConfig.logKey];
+  if (args['local-only']) loggedBuildArgs.push('--local-only');
   if (typeof args.note === 'string' && args.note.trim()) {
     loggedBuildArgs.push('--note', args.note.trim());
   }
