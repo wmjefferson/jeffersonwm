@@ -15,7 +15,6 @@ import path from 'node:path';
 const KEEP_ROOT = '\\\\JEFFERSHIZZLE-D\\Dotcoms E\\images\\keep';
 const INTAKE_FOLDER = '00 - NEW';
 const HISTORY_PATH = path.join(KEEP_ROOT, '.aphelion-rename-history.json');
-const BLOCK_SIZE = 1000;
 const apply = process.argv.includes('--apply');
 
 function hashFile(filePath) {
@@ -46,15 +45,6 @@ function padded(value) {
   return String(value).padStart(5, '0');
 }
 
-function destination(sequenceNumber, maximumSequence) {
-  const offset = sequenceNumber - 4979;
-  const blockIndex = 7 + Math.floor(offset / BLOCK_SIZE);
-  const start = 4979 + Math.floor(offset / BLOCK_SIZE) * BLOCK_SIZE;
-  const end = Math.min(start + BLOCK_SIZE - 1, maximumSequence);
-  const folder = `${String(blockIndex).padStart(2, '0')} - ${padded(start)}-${padded(end)}`;
-  return { folder, relativePath: `${folder}/${padded(sequenceNumber)}` };
-}
-
 function sortKey(name) {
   return path.parse(name).name.toLowerCase().split('.')[0];
 }
@@ -74,7 +64,7 @@ async function listIntakeImages() {
 
 function historyIndexes(history) {
   const hashes = new Set();
-  const names = new Set();
+  const names = new Set(history.knownOriginalBasenames ?? []);
   for (const record of [...(history.entries ?? []), ...(history.deletions ?? [])]) {
     if (record.sha256) hashes.add(record.sha256.toLowerCase());
     if (record.oldBasename) names.add(record.oldBasename.toLowerCase());
@@ -109,21 +99,27 @@ async function buildPlan(history) {
   }
 
   const currentMaximum = Math.max(...(history.entries ?? []).map((entry) => entry.sequenceNumber ?? 0));
-  if (currentMaximum !== 4978) throw new Error(`Expected current library to end at 04978; found ${currentMaximum}.`);
   retained.sort((left, right) =>
     sortKey(left.name).localeCompare(sortKey(right.name), undefined, { numeric: true })
     || left.name.localeCompare(right.name, undefined, { numeric: true })
   );
   const maximumSequence = currentMaximum + retained.length;
+  const rootFolders = await readdir(KEEP_ROOT, { withFileTypes: true });
+  const folderNumbers = rootFolders
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => /^(\d+) - /.exec(entry.name)?.[1])
+    .filter(Boolean)
+    .map(Number);
+  const nextBlockNumber = Math.max(...folderNumbers, 0) + 1;
+  const nextFolder = `${String(nextBlockNumber).padStart(2, '0')} - ${padded(currentMaximum + 1)}-${padded(maximumSequence)}`;
   const moves = retained.map((item, index) => {
     const sequenceNumber = currentMaximum + index + 1;
-    const target = destination(sequenceNumber, maximumSequence);
     return {
       ...item,
       sequenceNumber,
       newBasename: `${padded(sequenceNumber)}${item.extension}`,
-      newRelativePath: `${target.folder}/${padded(sequenceNumber)}${item.extension}`,
-      folderBlock: `${padded(Number(target.folder.slice(5, 10)))}-${target.folder.slice(-5)}`,
+      newRelativePath: `${nextFolder}/${padded(sequenceNumber)}${item.extension}`,
+      folderBlock: `${padded(currentMaximum + 1)}-${padded(maximumSequence)}`,
     };
   });
 
