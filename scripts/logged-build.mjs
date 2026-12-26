@@ -42,6 +42,10 @@ const appRegistry = {
   dooky: standaloneApp('Dooky Detective', 'dookydetective'),
   jeffershizzle: standaloneApp('Jeffershizzle', 'jeffershizzle'),
   shizzle: standaloneApp('Jeffershizzle', 'jeffershizzle'),
+  'bluebill-systems': standaloneApp('Bluebill Systems Design', 'bluebill-systems'),
+  bluebills: standaloneApp('Bluebill Systems Design', 'bluebill-systems'),
+  bsd: standaloneApp('Bluebill Systems Design', 'bluebill-systems'),
+  bds: standaloneApp('Bluebill Systems Design', 'bluebill-systems'),
   multimillion: standaloneApp('Auth / Multimillion', 'multimillion'),
   wmjefferson: standaloneApp('WM Jefferson', 'wmjefferson'),
   wmjeff: standaloneApp('WM Jefferson', 'wmjefferson'),
@@ -50,6 +54,8 @@ const appRegistry = {
   scall: monorepoApp('Scallions', 'scallions'),
   gazillions: monorepoApp('Gazillions', 'gazillions'),
   gaz: monorepoApp('Gazillions', 'gazillions'),
+  rebellion: monorepoApp('Rebellion', 'rebellion'),
+  reb: monorepoApp('Rebellion', 'rebellion'),
 };
 
 function monorepoApp(label, slug, key = slug) {

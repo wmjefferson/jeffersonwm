@@ -1,0 +1,10 @@
+{
+  "application": "Antigravity",
+  "model": "Gemini 4 Hydrogen",
+  "thinking": "High",
+  "title": "Antigravity · Gemini 4 Hydrogen · High — Battalion Master/Draft workflow, Data Editor presets, and dashboard polish",
+  "content": "<p>Battalion wrapped a full-stack workflow and UI polish pass across the web dashboard, Data Editor, rank progression, and Android companion widgets.</p><ul><li><strong>Master/Draft Actions &amp; Live Autocomplete:</strong> Partitioned global actions into a focused 338-item Master list and 959 Draft actions with owner-only list switching, while typing 3+ characters in <em>What are you doing?</em> autocompletes both Master and Draft possibilities with arrow-key/Enter commit.</li><li><strong>Data Editor &amp; Android Widget Panel:</strong> Moved the Account/Template/List switcher and Starter Quests/Habits tabs into the standalone top-bar Data Editor, added 7 quick template presets on Add New and clickable item-name edit panels, and shipped a web-customizable 2–4 column Action Panel Android widget alongside the existing Status and Shortcut widgets.</li><li><strong>Two-Row Banner, 2-Level Ranks &amp; Bug Fixes:</strong> Rebuilt the sticky header with a two-row mood emoji on the left, left-aligned account link and 2-level rank progression (Recruit through Sovereign), 960px collapsible accordions with search confirmations placed to the right of search inputs, and fixed the 30-second refresh reset caused by reading <code>currentMood</code> instead of <code>current_mood</code>.</li></ul>",
+  "url": "https://github.com/wmjefferson/jeffersonwm/issues/97",
+  "source": "manual",
+  "external_id": "battalion-master-draft-and-dash-polish-2026-12-20"
+}

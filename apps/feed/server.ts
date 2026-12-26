@@ -258,6 +258,9 @@ interface ChangelogEntryInput {
   url?: string | null;
   createdAt?: string;
   source?: string;
+  application?: string;
+  model?: string;
+  thinking?: string;
 }
 
 function normalizeManualCreatedAt(value: unknown) {
@@ -906,6 +909,23 @@ function buildReleaseTitle(appName: string, version: string) {
   return normalizedVersion ? `${appName.trim()} v${normalizedVersion}` : appName.trim();
 }
 
+function buildAttributedFeedTitle(title: unknown, application: unknown, model: unknown, thinking: unknown) {
+  const normalizedTitle = String(title || '').trim();
+  const values = [application, model, thinking].map((value) => String(value || '').trim());
+  const hasAttribution = values.some(Boolean);
+
+  if (!hasAttribution) {
+    return normalizedTitle;
+  }
+
+  if (!values.every(Boolean)) {
+    throw new Error('Application, model, and thinking must be supplied together.');
+  }
+
+  const prefix = `${values.join(' · ')} — `;
+  return normalizedTitle.startsWith(prefix) ? normalizedTitle : `${prefix}${normalizedTitle}`;
+}
+
 function buildReleaseHtml(highlights: string[]) {
   const cleanHighlights = highlights.map((item) => item.trim()).filter(Boolean);
   if (cleanHighlights.length === 0) {
@@ -939,7 +959,8 @@ function normalizeChangelogEntries(payload: unknown): ChangelogEntryInput[] {
 async function upsertReleaseEntry(entry: ChangelogEntryInput, fallbackSource: string) {
   const appName = entry.appName?.trim();
   const version = entry.version?.trim();
-  const title = entry.title?.trim() || (appName && version ? buildReleaseTitle(appName, version) : null);
+  const rawTitle = entry.title?.trim() || (appName && version ? buildReleaseTitle(appName, version) : null);
+  const title = rawTitle ? buildAttributedFeedTitle(rawTitle, entry.application, entry.model, entry.thinking) : null;
   const highlights = (entry.highlights || entry.changes || entry.bullets || [])
     .map((item) => String(item).trim())
     .filter(Boolean);
@@ -1341,7 +1362,7 @@ app.post("/api/auth/verify", (req, res) => {
 });
 
 app.post("/api/feed", async (req, res) => {
-  const { secret, title, content, url, source, external_id, created_at, tint_color } = req.body;
+  const { secret, title, content, url, source, external_id, created_at, tint_color, application, model, thinking } = req.body;
 
   if (secret !== process.env.FEED_SECRET) {
     return res.status(401).json({ error: "Unauthorized" });
@@ -1362,6 +1383,7 @@ app.post("/api/feed", async (req, res) => {
   try {
     const createdAt = normalizedCreatedAt || new Date().toISOString().slice(0, 19).replace("T", " ");
     const tintColor = normalizeTintColor(tint_color);
+    const attributedTitle = buildAttributedFeedTitle(title, application, model, thinking);
     const sql = `
       INSERT INTO feed_items (title, content, url, source, external_id, created_at, tint_color)
       VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -1374,7 +1396,7 @@ app.post("/api/feed", async (req, res) => {
     `;
     
     await pool.execute(sql, [
-      title, 
+      attributedTitle,
       content || null, 
       url || null, 
       source || "manual", 
@@ -1383,7 +1405,7 @@ app.post("/api/feed", async (req, res) => {
       tintColor,
     ]);
     
-    void logAuthHistory('feed.entry_created', title);
+    void logAuthHistory('feed.entry_created', attributedTitle);
     res.json({ success: true });
   } catch (err) {
     console.error(err);
@@ -1393,7 +1415,7 @@ app.post("/api/feed", async (req, res) => {
 
 app.put("/api/feed/:id", async (req, res) => {
   const { id } = req.params;
-  const { secret, title, content, url, source, created_at, tint_color } = req.body || {};
+  const { secret, title, content, url, source, created_at, tint_color, application, model, thinking } = req.body || {};
 
   if (secret !== process.env.FEED_SECRET) {
     return res.status(401).json({ error: "Unauthorized" });
@@ -1424,16 +1446,17 @@ app.put("/api/feed/:id", async (req, res) => {
     }
 
     const tintColor = normalizeTintColor(tint_color);
+    const attributedTitle = buildAttributedFeedTitle(title, application, model, thinking);
     await pool.execute(
       `
         UPDATE feed_items
         SET title = ?, content = ?, url = ?, source = ?, created_at = COALESCE(?, created_at), tint_color = ?
         WHERE id = ?
       `,
-      [title, content || null, url || null, source || entry.source || "manual", normalizedCreatedAt, tintColor, id],
+      [attributedTitle, content || null, url || null, source || entry.source || "manual", normalizedCreatedAt, tintColor, id],
     );
 
-    void logAuthHistory('feed.entry_updated', title);
+    void logAuthHistory('feed.entry_updated', attributedTitle);
     res.json({ success: true });
   } catch (err) {
     console.error(err);
@@ -1595,13 +1618,18 @@ app.delete("/api/feed/:id", async (req, res) => {
 });
 
 app.post("/api/feed/changelog", async (req, res) => {
-  const { secret, source, entries: bodyEntries, ...singleEntry } = req.body || {};
+  const { secret, source, entries: bodyEntries, application, model, thinking, ...singleEntry } = req.body || {};
 
   if (!secret || secret !== process.env.FEED_SECRET) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const entries = normalizeChangelogEntries(bodyEntries ? { entries: bodyEntries } : singleEntry);
+  const entries = normalizeChangelogEntries(bodyEntries ? { entries: bodyEntries } : singleEntry).map((entry) => ({
+    ...entry,
+    application: entry.application || application,
+    model: entry.model || model,
+    thinking: entry.thinking || thinking,
+  }));
   if (entries.length === 0) {
     return res.status(400).json({ error: "No changelog entries supplied" });
   }

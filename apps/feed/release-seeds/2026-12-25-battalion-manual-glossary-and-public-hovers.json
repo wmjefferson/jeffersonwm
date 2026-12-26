@@ -1,0 +1,10 @@
+{
+  "application": "Antigravity",
+  "model": "Gemini 4 Hydrogen",
+  "thinking": "High",
+  "title": "Antigravity · Gemini 4 Hydrogen · High — Battalion v1.3.1 Analytics rework, gameplay manual/glossary, and public dashboard hovers",
+  "content": "<p>Wrapped a cleanup, documentation, and UX polish pass for <a href=\"https://jeffersonwm.com/battalion/\">Battalion</a> (<code>v1.3.1</code>) and published the updated frontend bundle live to ASO.</p><ul><li><strong>Analytics &amp; Activity Log Filtering:</strong> Removed the redundant dashboard link, descriptive subtitle, and vertical divider on Settings → Analytics; relocated timeframe and per-type checkboxes (with optional <strong>Revert Stats</strong>) onto a unified Analytics row; and filtered clear/delete/undo entries out of the public feed while keeping them visible in the Admin Activity Log.</li><li><strong>Gameplay Manual, Math Spec &amp; Glossary Docs:</strong> Authored <a href=\"https://github.com/wmjefferson/jeffersonwm\">BATTALION_GLOSSARY.md</a>, <a href=\"https://github.com/wmjefferson/jeffersonwm\">BATTALION_MANUAL.md</a> (combining gameplay manual, live runtime formulas, original emotion-action specs, and the A–Z legend), and <a href=\"https://github.com/wmjefferson/jeffersonwm\">BATTALION_PUBLIC_GUIDE.md</a> scoped strictly to public dashboard metrics.</li><li><strong>Public Dashboard Hover Definitions &amp; Publish:</strong> Added hover and keyboard-focus tooltips (<code>.dash-tip</code>) across the Live badge, Level, Rank Title, HP/Health Lv/XP bars, Gold, dynamic active Mood modifier, Tasks Done, and all 8 stat cards, resolved the Vite SMB realpath issue via a spaceless <code>DotcomsC</code> <code>Z:</code> mapping, and published the updated client bundle (<code>index-mnwyACgw.js</code>, <code>index-BsEaLjQ9.css</code>).</li></ul>",
+  "url": "https://jeffersonwm.com/battalion/",
+  "source": "manual",
+  "external_id": "battalion-v1.3.1-manual-glossary-and-public-hovers-2026-12-25"
+}

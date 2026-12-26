@@ -1,32 +1,515 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,100..900;1,100..900&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700;1,900&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Tight", "Segoe UI", Arial, sans-serif;
   --font-serif: "Merriweather", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
 }
 
-@layer utilities {
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 4px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
+:root {
+  color-scheme: dark;
+  --font-sans: "Inter Tight", "Segoe UI", Arial, sans-serif;
+  --frame: 36px;
+  --topbar-height: 36px;
+  --footer-height: 36px;
+
+  /* Clionidae Peri/Auth Basic Dark Tokens */
+  --peri-bg: #171a18;
+  --peri-banner-bg: rgba(32, 37, 34, 0.93);
+  --peri-surface: #191d1a;
+  --peri-surface-header: #202522;
+  --peri-surface-hover: #212622;
+  --peri-border: #333a35;
+  --peri-border-hover: #4a544c;
+  --peri-text: #ededed;
+  --peri-text-muted: #9da69e;
+  --peri-accent: #de8bf7;
+  --peri-active-blue: #60a5fa;
+  --peri-danger: #f87171;
+  --peri-success: #34d399;
+
+  --highlight-bg: rgba(96, 165, 250, 0.12);
+  --highlight-border: rgba(96, 165, 250, 0.45);
+  --highlight-text: #99ccff;
+}
+
+:root[data-theme="light"],
+body[data-theme="light"] {
+  color-scheme: light;
+  --peri-bg: #f2f2f2;
+  --peri-banner-bg: rgba(250, 250, 250, 0.93);
+  --peri-surface: #ffffff;
+  --peri-surface-header: #f8fafc;
+  --peri-surface-hover: #f1f5f9;
+  --peri-border: #d4d4d8;
+  --peri-border-hover: #a1a1aa;
+  --peri-text: #202522;
+  --peri-text-muted: #6a716b;
+  --peri-accent: #de8bf7;
+  --peri-active-blue: #1d4ed8;
+  --peri-danger: #dc2626;
+  --peri-success: #059669;
+
+  --highlight-bg: #e8f1fb;
+  --highlight-border: #60a5fa;
+  --highlight-text: #1e40af;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--peri-bg);
+  color: var(--peri-text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  isolation: isolate;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Peri Shell & Gutters */
+.peri-shell {
+  min-height: 100vh;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--topbar-height);
+  padding-bottom: var(--footer-height);
+  position: relative;
+  overflow: hidden;
+  background: var(--peri-bg);
+  color: var(--peri-text);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.shell-gutters {
+  pointer-events: none;
+  position: fixed;
+  inset: var(--topbar-height) 0 var(--footer-height);
+  z-index: 5;
+}
+
+.shell-gutter {
+  border-left: 1px solid var(--peri-border);
+  bottom: 0;
+  position: absolute;
+  top: 0;
+}
+
+.shell-gutter--left {
+  left: var(--frame);
+}
+
+.shell-gutter--right {
+  right: var(--frame);
+}
+
+.shell-frame {
+  width: calc(100% - (var(--frame) * 2));
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* Fixed 36px Top & Bottom Banners */
+.page-banner {
+  background: var(--peri-banner-bg);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--peri-border);
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
+  padding: 0;
+  position: fixed;
+  z-index: 1000;
+}
+
+.page-banner--top {
+  top: 0;
+}
+
+.page-banner--bottom {
+  bottom: 0;
+  top: auto;
+  border-top: 1px solid var(--peri-border);
+  border-bottom: 0;
+}
+
+.page-banner__inner {
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-banner__brand,
+.page-banner__link,
+.page-banner__button {
+  color: var(--peri-text);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: color 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-banner__brand:hover,
+.page-banner__link:hover,
+.page-banner__button:hover,
+.page-banner__button.active {
+  color: var(--peri-accent);
+}
+
+.page-banner__nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-banner--bottom .page-banner__inner {
+  color: var(--peri-text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.page-banner__footer-link {
+  color: var(--peri-text);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.page-banner__footer-link:hover {
+  color: var(--peri-accent);
+}
+
+/* Peri Controls, Surface Cards & Rectangular Pills */
+.peri-surface {
+  background: var(--peri-surface);
+  border: 1px solid var(--peri-border);
+}
+
+.peri-surface-header {
+  background: var(--peri-surface-header);
+  border: 1px solid var(--peri-border);
+}
+
+.peri-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  background: var(--peri-surface);
+  border: 1px solid var(--peri-border);
+  padding: 6px 8px;
+}
+
+.peri-control-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--peri-surface-header);
+  border: 1px solid var(--peri-border);
+  padding: 2px;
+  gap: 2px;
+}
+
+.peri-pill-btn {
+  padding: 2px 7px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--peri-text-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.peri-pill-btn:hover {
+  background: var(--peri-surface-hover);
+  color: var(--peri-text);
+}
+
+.peri-pill-btn.is-active {
+  background: var(--peri-surface);
+  color: var(--peri-text);
+  border-color: var(--peri-border-hover);
+}
+
+.peri-pill-btn.is-accent {
+  background: var(--highlight-bg);
+  color: var(--highlight-text);
+  border-color: var(--highlight-border);
+}
+
+.peri-button {
+  background: var(--peri-surface-header);
+  border: 1px solid var(--peri-border);
+  color: var(--peri-text);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  min-height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.peri-button:hover:not(:disabled) {
+  background: var(--peri-surface-hover);
+  border-color: var(--peri-border-hover);
+  color: var(--peri-accent);
+}
+
+.peri-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.peri-button--primary {
+  background: var(--highlight-bg);
+  border-color: var(--highlight-border);
+  color: var(--highlight-text);
+}
+
+.peri-button--primary:hover:not(:disabled) {
+  border-color: var(--peri-active-blue);
+  color: var(--peri-text);
+}
+
+.peri-button--danger {
+  color: var(--peri-danger);
+  border-color: var(--peri-border);
+  background: transparent;
+}
+
+.peri-button--danger:hover:not(:disabled) {
+  border-color: var(--peri-danger);
+  background: rgba(248, 113, 113, 0.08);
+  color: var(--peri-danger);
+}
+
+.peri-card {
+  background: var(--peri-surface);
+  border: 1px solid var(--peri-border);
+  padding: 20px 24px;
+}
+
+.peri-divider-line {
+  background: var(--peri-border);
+}
+
+.peri-divider-line.is-dragging {
+  background: var(--peri-accent);
+}
+
+.peri-divider-pill {
+  background: var(--peri-surface-header);
+  border: 1px solid var(--peri-border);
+  color: var(--peri-text-muted);
+}
+
+.peri-divider-pill.is-dragging {
+  border-color: var(--peri-accent);
+  color: var(--peri-accent);
+}
+
+/* Forms & Worksheet Controls */
+.peri-select,
+.peri-input {
+  background: var(--peri-surface-header);
+  border: 1px solid var(--peri-border);
+  color: var(--peri-text);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  padding: 5px 8px;
+  outline: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.peri-select:focus,
+.peri-input:focus {
+  border-color: var(--peri-accent);
+  background: var(--peri-surface);
+}
+
+.peri-select option {
+  background: var(--peri-surface);
+  color: var(--peri-text);
+}
+
+.worksheet-band {
+  background: var(--peri-surface);
+  border: 1px solid var(--peri-border);
+}
+
+.worksheet-band__bar {
+  background: var(--peri-surface-header);
+  border-bottom: 1px solid var(--peri-border);
+}
+
+.worksheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 1px;
+  background: var(--peri-border);
+}
+
+.worksheet-cell {
+  background: var(--peri-surface);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.worksheet-cell__label {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--peri-text-muted);
+}
+
+/* Freeform Snap-to-Grid Canvas */
+.rebellion-canvas-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-content: start;
+  position: relative;
+}
+
+@media (min-width: 768px) {
+  .rebellion-canvas-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: minmax(44px, auto);
   }
 }
 
+.rebellion-canvas-grid.is-editing {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: calc((100% + 8px) / 12) 52px;
+}
+
+[data-theme="light"] .rebellion-canvas-grid.is-editing {
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.045) 1px, transparent 1px);
+}
+
+.canvas-item {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 767px) {
+  .canvas-item {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+}
+
+.canvas-item.is-selected {
+  outline: 1px solid var(--peri-accent);
+  outline-offset: 1px;
+}
+
+.canvas-snap-ghost {
+  pointer-events: none;
+  border: 1px dashed var(--peri-accent);
+  background: rgba(140, 179, 255, 0.1);
+  z-index: 5;
+}
+
+.canvas-resize-handle {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--peri-text-muted);
+  z-index: 15;
+}
+
+.canvas-resize-handle:hover {
+  color: var(--peri-accent);
+}
+
+/* Custom subtle scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--peri-border-hover);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--peri-text-muted);
+}
+
 @media print {
-  body {
+  html,
+  body,
+  .peri-shell {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
     background-color: #ffffff !important;
     color: #000000 !important;
   }
+  .shell-gutters,
   .no-print {
     display: none !important;
   }
@@ -44,4 +527,3 @@
     box-shadow: none !important;
   }
 }
-

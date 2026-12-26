@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Code, RotateCcw, Stars, TrainFront, X } from 'lucide-react';
+import { RotateCcw, Stars, X } from 'lucide-react';
 
 import type { Mode, QualityLevel, ResetTrigger } from '../types';
 
@@ -40,11 +40,11 @@ interface SettingsPanelProps {
 
 const modeOptions = [
   { id: 'starfield', icon: Stars, label: 'Stars' },
-  { id: 'matrix', icon: Code, label: 'Code' },
+  // { id: 'matrix', icon: Code, label: 'Code' },
   // { id: 'mystify', icon: Activity, label: 'Vector' },
   // { id: 'pipes', icon: Pipette, label: 'Pipes' },
   // { id: 'toasters', icon: Bird, label: 'Wings' },
-  { id: 'trains', icon: TrainFront, label: 'Trains' },
+  // { id: 'trains', icon: TrainFront, label: 'Trains' },
 ] as const satisfies ReadonlyArray<{ id: Mode; icon: typeof Stars; label: string }>;
 
 export function SettingsPanel({
@@ -106,7 +106,7 @@ export function SettingsPanel({
       <div className="space-y-10">
         <div className="space-y-4">
           <span className="text-xs font-mono text-zinc-500 uppercase tracking-widest">Active Mode</span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {modeOptions.map((item) => (
               <button
                 key={item.id}

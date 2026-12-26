@@ -1,6 +1,38 @@
 const { db } = require('../db/db');
 
+const TITLE_TIERS = [
+  { minLevel: 39, title: 'Sovereign' },
+  { minLevel: 37, title: 'Immortal' },
+  { minLevel: 35, title: 'Ascendant' },
+  { minLevel: 33, title: 'Titan' },
+  { minLevel: 31, title: 'Mythic' },
+  { minLevel: 29, title: 'Legend' },
+  { minLevel: 27, title: 'Paragon' },
+  { minLevel: 25, title: 'Hero' },
+  { minLevel: 23, title: 'Champion' },
+  { minLevel: 21, title: 'Marshal' },
+  { minLevel: 19, title: 'Commander' },
+  { minLevel: 17, title: 'Major' },
+  { minLevel: 15, title: 'Captain' },
+  { minLevel: 13, title: 'Warden' },
+  { minLevel: 11, title: 'Sentinel' },
+  { minLevel: 9, title: 'Veteran' },
+  { minLevel: 7, title: 'Trooper' },
+  { minLevel: 5, title: 'Soldier' },
+  { minLevel: 3, title: 'Cadet' },
+  { minLevel: 1, title: 'Recruit' },
+];
+
 const gameEngine = {
+  /**
+   * Resolve RPG rank title for a given player level (changes every 2 levels).
+   */
+  getTitleForLevel(level = 1) {
+    const lvl = Number(level) || 1;
+    const match = TITLE_TIERS.find(tier => lvl >= tier.minLevel);
+    return match ? match.title : 'Recruit';
+  },
+
   /**
    * Calculate XP earned with mood and streak bonuses
    */
@@ -25,15 +57,7 @@ const gameEngine = {
       leveledUp = true;
     }
 
-    // Assign title based on level
-    let title;
-    if (level >= 30) title = 'Legend';
-    else if (level >= 25) title = 'Hero';
-    else if (level >= 20) title = 'Commander';
-    else if (level >= 15) title = 'Captain';
-    else if (level >= 10) title = 'Veteran';
-    else if (level >= 5) title = 'Soldier';
-    else title = 'Recruit';
+    const title = this.getTitleForLevel(level);
 
     await db.execute(
       `UPDATE player SET level = ?, xp = ?, xp_to_next = ?, title = ?, updated_at = NOW() WHERE id = ?`,

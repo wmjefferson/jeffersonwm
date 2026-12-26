@@ -86,6 +86,23 @@ data class PerformResult(
     val newLevel: Int = 0
 )
 
+/** One button tile inside the web-configured Android Widget Panel */
+data class WidgetPanelItem(
+    val type: String = "action",
+    val id: String = "",
+    val label: String = "",
+    val category: String = "",
+    val icon: String = "⚔",
+    val badge: String = "",
+    val color: String = "#16213E"
+)
+
+/** Layout returned by GET /api/player/widget-panel */
+data class WidgetPanelConfig(
+    val columns: Int = 3,
+    val items: List<WidgetPanelItem> = emptyList()
+)
+
 // ---- Singleton object ----
 
 object ApiClient {
@@ -289,4 +306,48 @@ object ApiClient {
             Result.failure(Exception("HTTP ${response.code}: $bodyStr"))
         }
     } catch (e: Exception) { Result.failure(e) }
+
+    /** GET /api/player/widget-panel — fetches web-configured multi-button Android panel */
+    fun fetchWidgetPanel(context: Context): Result<WidgetPanelConfig> = try {
+        val request = Request.Builder()
+            .url("$BASE_URL/api/player/widget-panel")
+            .get()
+            .build()
+        var response = client.newCall(request).execute()
+
+        if (response.code == 401 && reAuthIfNeeded(context)) {
+            val retryRequest = Request.Builder()
+                .url("$BASE_URL/api/player/widget-panel")
+                .get()
+                .build()
+            response = client.newCall(retryRequest).execute()
+        }
+
+        if (response.isSuccessful) {
+            val bodyStr = response.body?.string() ?: "{}"
+            val parsed = gson.fromJson(bodyStr, WidgetPanelConfig::class.java) ?: WidgetPanelConfig()
+            saveCachedWidgetPanelJson(context, gson.toJson(parsed))
+            Result.success(parsed)
+        } else {
+            val bodyStr = response.body?.string() ?: ""
+            Result.failure(Exception("HTTP ${response.code}: $bodyStr"))
+        }
+    } catch (e: Exception) { Result.failure(e) }
+
+    fun saveCachedWidgetPanelJson(context: Context, json: String) {
+        context.getSharedPreferences("battalion_panel_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("panel_config_json", json)
+            .apply()
+    }
+
+    fun getCachedWidgetPanel(context: Context): WidgetPanelConfig {
+        val json = context.getSharedPreferences("battalion_panel_prefs", Context.MODE_PRIVATE)
+            .getString("panel_config_json", null) ?: return WidgetPanelConfig()
+        return try {
+            gson.fromJson(json, WidgetPanelConfig::class.java) ?: WidgetPanelConfig()
+        } catch (_: Exception) {
+            WidgetPanelConfig()
+        }
+    }
 }

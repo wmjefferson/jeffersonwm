@@ -121,7 +121,7 @@ app.get('/api/items', async (_req, res) => {
   if (pool) {
     try {
       const [rows] = await pool.query(
-        'SELECT id, name, category, start_month AS startMonth, start_day AS startDay, end_month AS endMonth, end_day AS endDay FROM scallions_items ORDER BY name ASC'
+        'SELECT id, name, category, year, end_year AS endYear, lead_in_days AS leadInDays, start_month AS startMonth, start_day AS startDay, end_month AS endMonth, end_day AS endDay FROM scallions_items ORDER BY name ASC'
       )
       if (Array.isArray(rows) && rows.length > 0) {
         res.json({ ok: true, items: rows })
@@ -131,7 +131,7 @@ app.get('/api/items', async (_req, res) => {
       try {
         // Fallback to scallion_items if scallions_items is not created yet
         const [rows] = await pool.query(
-          'SELECT id, name, category, start_month AS startMonth, start_day AS startDay, end_month AS endMonth, end_day AS endDay FROM scallion_items ORDER BY name ASC'
+          'SELECT id, name, category, year, end_year AS endYear, lead_in_days AS leadInDays, start_month AS startMonth, start_day AS startDay, end_month AS endMonth, end_day AS endDay FROM scallion_items ORDER BY name ASC'
         )
         if (Array.isArray(rows) && rows.length > 0) {
           res.json({ ok: true, items: rows })

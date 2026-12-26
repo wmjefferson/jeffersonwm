@@ -8,10 +8,18 @@ namespace Lionfish.Core.Actions;
 
 public static class InputSimulator
 {
+    private const int INPUT_MOUSE = 0;
     private const int INPUT_KEYBOARD = 1;
     private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     private const uint KEYEVENTF_KEYUP = 0x0002;
     private const uint KEYEVENTF_UNICODE = 0x0004;
+
+    private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
+    private const uint MOUSEEVENTF_LEFTUP = 0x0004;
+    private const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
+    private const uint MOUSEEVENTF_RIGHTUP = 0x0010;
+    private const uint MOUSEEVENTF_MIDDLEDOWN = 0x0020;
+    private const uint MOUSEEVENTF_MIDDLEUP = 0x0040;
 
     [StructLayout(LayoutKind.Explicit)]
     private struct INPUT
@@ -152,6 +160,77 @@ public static class InputSimulator
     {
         var inputs = new[] { CreateKeyInput(key, true) };
         SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    public static void SendMouseButtonDown(MouseButton button)
+    {
+        uint downFlag = button switch
+        {
+            MouseButton.Right => MOUSEEVENTF_RIGHTDOWN,
+            MouseButton.Middle => MOUSEEVENTF_MIDDLEDOWN,
+            _ => MOUSEEVENTF_LEFTDOWN
+        };
+        var inputs = new[] { CreateMouseInput(downFlag) };
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    public static void SendMouseButtonUp(MouseButton button)
+    {
+        uint upFlag = button switch
+        {
+            MouseButton.Right => MOUSEEVENTF_RIGHTUP,
+            MouseButton.Middle => MOUSEEVENTF_MIDDLEUP,
+            _ => MOUSEEVENTF_LEFTUP
+        };
+        var inputs = new[] { CreateMouseInput(upFlag) };
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    public static void SendMouseClick(MouseButton button)
+    {
+        if (button == MouseButton.DoubleLeft)
+        {
+            var doubleClick = new[]
+            {
+                CreateMouseInput(MOUSEEVENTF_LEFTDOWN),
+                CreateMouseInput(MOUSEEVENTF_LEFTUP),
+                CreateMouseInput(MOUSEEVENTF_LEFTDOWN),
+                CreateMouseInput(MOUSEEVENTF_LEFTUP)
+            };
+            SendInput((uint)doubleClick.Length, doubleClick, Marshal.SizeOf<INPUT>());
+            return;
+        }
+
+        var (downFlag, upFlag) = button switch
+        {
+            MouseButton.Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+            MouseButton.Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+            _ => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+        };
+
+        var inputs = new[]
+        {
+            CreateMouseInput(downFlag),
+            CreateMouseInput(upFlag)
+        };
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+    }
+
+    private static INPUT CreateMouseInput(uint flags)
+    {
+        return new INPUT
+        {
+            type = INPUT_MOUSE,
+            mi = new MOUSEINPUT
+            {
+                dx = 0,
+                dy = 0,
+                mouseData = 0,
+                dwFlags = flags,
+                time = 0,
+                dwExtraInfo = IntPtr.Zero
+            }
+        };
     }
 
     public static void SendCharacter(char c)

@@ -36,7 +36,8 @@ public partial class KeyMapViewModel : ObservableObject
     [ObservableProperty] private bool _isRecordingWeb;
     [ObservableProperty] private string _webRecordStatusText = string.Empty;
 
-    public List<string> ActionTypes { get; } = new() { "Keystroke", "Text", "Launch", "Media", "Macro", "Web", "GoogleDocsHighlight" };
+    public List<string> ActionTypes { get; } = new() { "Keystroke", "Mouse", "Text", "Launch", "Media", "Macro", "Web", "GoogleDocsHighlight" };
+    public List<string> MouseButtons { get; } = new() { "Left", "Right", "DoubleLeft", "Middle" };
     public List<string> MediaCommands { get; } = new() { "PlayPause", "NextTrack", "PrevTrack", "VolumeUp", "VolumeDown", "Mute", "Stop" };
     public List<string> HighlightColors { get; } = new()
     {

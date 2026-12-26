@@ -1,0 +1,10 @@
+{
+  "application": "Codex",
+  "model": "GPT-6.3 Astra",
+  "thinking": "Medium",
+  "title": "Codex · GPT-6.3 Astra · Medium — Feed groups GitHub activity by ticket and keeps a history of pins",
+  "content": "<p>One ticket can generate a lot of Feed entries. This week’s redesign gives each GitHub issue one block per calendar week. The ticket title opens the issue, the date links to the latest activity, and each action appears once.</p><ul><li><strong>Who worked on it?</strong> Separate badges show the applications, models, and thinking levels recorded for the ticket. Older entries share those credits, including multiple models when the records support them.</li><li><strong>Where did that pin go?</strong> The <a href=\"https://jeffersonwm.com/account/widget/\">Widgets page</a> now has a Pinned tab for finding and re-pinning past entries, plus Ticket History for browsing titles, issue numbers, and badges.</li><li><strong>Editing the Feed</strong> is simpler. Drag a pinned title to reorder it, add a post beside the week controls, or use the links next to an entry’s date to manage it.</li></ul>",
+  "url": "https://github.com/wmjefferson/jeffersonwm/issues/98",
+  "source": "manual",
+  "external_id": "feed-ticket-history-and-pins-2026-12-20"
+}

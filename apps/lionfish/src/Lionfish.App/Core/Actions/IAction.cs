@@ -15,7 +15,8 @@ public enum ActionType
     Shell,
     Multi,
     Web,
-    Sequence
+    Sequence,
+    Mouse
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
@@ -26,6 +27,7 @@ public enum ActionType
 [JsonDerivedType(typeof(Lionfish.Core.Macros.MacroAction), "macro")]
 [JsonDerivedType(typeof(WebAction), "web")]
 [JsonDerivedType(typeof(SequenceAction), "sequence")]
+[JsonDerivedType(typeof(MouseAction), "mouse")]
 public interface IAction
 {
     string DisplayName { get; }

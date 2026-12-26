@@ -1,10 +1,21 @@
-export type SeasonCategory = 'fruit' | 'vegetable' | 'sport' | 'holiday' | 'civic' | 'zodiac' | 'moon'
+export type SeasonCategory =
+  | 'fruit'
+  | 'vegetable'
+  | 'sport'
+  | 'holiday'
+  | 'civic'
+  | 'zodiac'
+  | 'moon'
+  | 'eclipse'
+  | 'other'
 
 export interface SeasonItem {
   id: string
   name: string
   category: SeasonCategory
-  year?: number
+  year?: number | null
+  endYear?: number | null
+  leadInDays?: number | null
   startMonth: number
   startDay: number
   endMonth: number
@@ -89,39 +100,46 @@ export const seasonItems: SeasonItem[] = [
   { id: 'wnba', name: "Women's National Basketball Association", category: 'sport', startMonth: 5, startDay: 14, endMonth: 10, endDay: 20 },
 
   // Sumo Tournaments (Bi-monthly Honbasho)
-  { id: 'sumo-january-basho', name: 'January Basho (Tokyo)', category: 'sport', startMonth: 1, startDay: 10, endMonth: 1, endDay: 25 },
-  { id: 'sumo-march-basho', name: 'March Basho (Osaka)', category: 'sport', startMonth: 3, startDay: 8, endMonth: 3, endDay: 23 },
-  { id: 'sumo-may-basho', name: 'May Basho (Tokyo)', category: 'sport', startMonth: 5, startDay: 10, endMonth: 5, endDay: 25 },
-  { id: 'sumo-july-basho', name: 'July Basho (Nagoya)', category: 'sport', startMonth: 7, startDay: 12, endMonth: 7, endDay: 27 },
-  { id: 'sumo-september-basho', name: 'September Basho (Tokyo)', category: 'sport', startMonth: 9, startDay: 13, endMonth: 9, endDay: 28 },
-  { id: 'sumo-november-basho', name: 'November Basho (Fukuoka)', category: 'sport', startMonth: 11, startDay: 8, endMonth: 11, endDay: 23 },
+  { id: 'sumo-january-basho', name: 'January Basho, Tokyo (Sumo)', category: 'sport', startMonth: 1, startDay: 10, endMonth: 1, endDay: 25 },
+  { id: 'sumo-march-basho', name: 'March Basho, Osaka (Sumo)', category: 'sport', startMonth: 3, startDay: 8, endMonth: 3, endDay: 23 },
+  { id: 'sumo-may-basho', name: 'May Basho, Tokyo (Sumo)', category: 'sport', startMonth: 5, startDay: 10, endMonth: 5, endDay: 25 },
+  { id: 'sumo-july-basho', name: 'July Basho, Nagoya (Sumo)', category: 'sport', startMonth: 7, startDay: 12, endMonth: 7, endDay: 27 },
+  { id: 'sumo-september-basho', name: 'September Basho, Tokyo (Sumo)', category: 'sport', startMonth: 9, startDay: 13, endMonth: 9, endDay: 28 },
+  { id: 'sumo-november-basho', name: 'November Basho, Fukuoka (Sumo)', category: 'sport', startMonth: 11, startDay: 8, endMonth: 11, endDay: 23 },
 
   // Tennis Tournaments (Grand Slams, Masters 1000, WTA 1000 & Cups)
-  { id: 'tennis-united-cup', name: 'United Cup', category: 'sport', startMonth: 1, startDay: 2, endMonth: 1, endDay: 11 },
-  { id: 'tennis-australian-open', name: 'Australian Open (Tennis)', category: 'sport', startMonth: 1, startDay: 12, endMonth: 1, endDay: 26 },
-  { id: 'tennis-qatar-open', name: 'Qatar Open', category: 'sport', startMonth: 2, startDay: 8, endMonth: 2, endDay: 14 },
-  { id: 'tennis-dubai-championships', name: 'Dubai Championships', category: 'sport', startMonth: 2, startDay: 15, endMonth: 2, endDay: 21 },
-  { id: 'tennis-indian-wells-open', name: 'Indian Wells Open', category: 'sport', startMonth: 3, startDay: 4, endMonth: 3, endDay: 15 },
-  { id: 'tennis-miami-open', name: 'Miami Open', category: 'sport', startMonth: 3, startDay: 17, endMonth: 3, endDay: 29 },
-  { id: 'tennis-monte-carlo-masters', name: 'Monte-Carlo Masters', category: 'sport', startMonth: 4, startDay: 5, endMonth: 4, endDay: 12 },
-  { id: 'tennis-madrid-open', name: 'Madrid Open', category: 'sport', startMonth: 4, startDay: 21, endMonth: 5, endDay: 3 },
-  { id: 'tennis-italian-open', name: 'Italian Open', category: 'sport', startMonth: 5, startDay: 5, endMonth: 5, endDay: 17 },
-  { id: 'tennis-french-open', name: 'Roland Garros', category: 'sport', startMonth: 5, startDay: 24, endMonth: 6, endDay: 7 },
-  { id: 'tennis-wimbledon', name: 'Wimbledon', category: 'sport', startMonth: 6, startDay: 29, endMonth: 7, endDay: 12 },
-  { id: 'tennis-hopman-cup', name: 'Hopman Cup', category: 'sport', startMonth: 7, startDay: 16, endMonth: 7, endDay: 20 },
-  { id: 'tennis-olympics', name: 'Olympics', category: 'sport', startMonth: 7, startDay: 26, endMonth: 8, endDay: 11 },
-  { id: 'tennis-canadian-open', name: 'Canadian Open', category: 'sport', startMonth: 8, startDay: 2, endMonth: 8, endDay: 13 },
-  { id: 'tennis-cincinnati-open', name: 'Cincinnati Open', category: 'sport', startMonth: 8, startDay: 13, endMonth: 8, endDay: 23 },
-  { id: 'tennis-us-open', name: 'US Open (Tennis)', category: 'sport', startMonth: 8, startDay: 31, endMonth: 9, endDay: 13 },
-  { id: 'tennis-billie-jean-king-cup', name: 'Billie Jean King Cup', category: 'sport', startMonth: 9, startDay: 22, endMonth: 9, endDay: 27 },
-  { id: 'tennis-laver-cup', name: 'Laver Cup', category: 'sport', startMonth: 9, startDay: 25, endMonth: 9, endDay: 27 },
-  { id: 'tennis-china-open', name: 'China Open', category: 'sport', startMonth: 9, startDay: 30, endMonth: 10, endDay: 11 },
-  { id: 'tennis-shanghai-masters', name: 'Shanghai Masters', category: 'sport', startMonth: 10, startDay: 7, endMonth: 10, endDay: 18 },
-  { id: 'tennis-wuhan-open', name: 'Wuhan Open', category: 'sport', startMonth: 10, startDay: 12, endMonth: 10, endDay: 18 },
-  { id: 'tennis-paris-masters', name: 'Paris Masters', category: 'sport', startMonth: 11, startDay: 2, endMonth: 11, endDay: 8 },
-  { id: 'tennis-wta-finals', name: 'WTA Finals', category: 'sport', startMonth: 11, startDay: 1, endMonth: 11, endDay: 8 },
-  { id: 'tennis-atp-finals', name: 'ATP Finals', category: 'sport', startMonth: 11, startDay: 10, endMonth: 11, endDay: 17 },
-  { id: 'tennis-davis-cup', name: 'Davis Cup', category: 'sport', startMonth: 11, startDay: 24, endMonth: 11, endDay: 29 },
+  { id: 'tennis-united-cup', name: 'United Cup (WTA/ATP)', category: 'sport', startMonth: 1, startDay: 2, endMonth: 1, endDay: 11 },
+  { id: 'tennis-australian-open', name: 'Australian Open (WTA/ATP)', category: 'sport', startMonth: 1, startDay: 12, endMonth: 1, endDay: 26 },
+  { id: 'tennis-qatar-open', name: 'Qatar Open (WTA)', category: 'sport', startMonth: 2, startDay: 8, endMonth: 2, endDay: 14 },
+  { id: 'tennis-dubai-championships', name: 'Dubai Championships (WTA)', category: 'sport', startMonth: 2, startDay: 15, endMonth: 2, endDay: 21 },
+  { id: 'tennis-indian-wells-open', name: 'Indian Wells Open (WTA/ATP)', category: 'sport', startMonth: 3, startDay: 4, endMonth: 3, endDay: 15 },
+  { id: 'tennis-miami-open', name: 'Miami Open (WTA/ATP)', category: 'sport', startMonth: 3, startDay: 17, endMonth: 3, endDay: 29 },
+  { id: 'tennis-monte-carlo-masters', name: 'Monte-Carlo Masters (ATP)', category: 'sport', startMonth: 4, startDay: 5, endMonth: 4, endDay: 12 },
+  { id: 'tennis-madrid-open', name: 'Madrid Open (WTA/ATP)', category: 'sport', startMonth: 4, startDay: 21, endMonth: 5, endDay: 3 },
+  { id: 'tennis-italian-open', name: 'Italian Open (WTA/ATP)', category: 'sport', startMonth: 5, startDay: 5, endMonth: 5, endDay: 17 },
+  { id: 'tennis-french-open', name: 'Roland Garros (WTA/ATP)', category: 'sport', startMonth: 5, startDay: 24, endMonth: 6, endDay: 7 },
+  { id: 'tennis-wimbledon', name: 'Wimbledon (WTA/ATP)', category: 'sport', startMonth: 6, startDay: 29, endMonth: 7, endDay: 12 },
+  { id: 'tennis-hopman-cup', name: 'Hopman Cup (WTA/ATP)', category: 'sport', startMonth: 7, startDay: 16, endMonth: 7, endDay: 20 },
+  { id: 'tennis-olympics', name: 'Olympics (WTA/ATP)', category: 'sport', startMonth: 7, startDay: 26, endMonth: 8, endDay: 11 },
+  { id: 'tennis-canadian-open', name: 'Canadian Open (WTA/ATP)', category: 'sport', startMonth: 8, startDay: 2, endMonth: 8, endDay: 13 },
+  { id: 'tennis-cincinnati-open', name: 'Cincinnati Open (WTA/ATP)', category: 'sport', startMonth: 8, startDay: 13, endMonth: 8, endDay: 23 },
+  { id: 'tennis-us-open', name: 'US Open (WTA/ATP)', category: 'sport', startMonth: 8, startDay: 31, endMonth: 9, endDay: 13 },
+  { id: 'tennis-billie-jean-king-cup', name: 'Billie Jean King Cup (WTA)', category: 'sport', startMonth: 9, startDay: 22, endMonth: 9, endDay: 27 },
+  { id: 'tennis-laver-cup', name: 'Laver Cup (ATP)', category: 'sport', startMonth: 9, startDay: 25, endMonth: 9, endDay: 27 },
+  { id: 'tennis-china-open', name: 'China Open (WTA/ATP)', category: 'sport', startMonth: 9, startDay: 30, endMonth: 10, endDay: 11 },
+  { id: 'tennis-shanghai-masters', name: 'Shanghai Masters (ATP)', category: 'sport', startMonth: 10, startDay: 7, endMonth: 10, endDay: 18 },
+  { id: 'tennis-wuhan-open', name: 'Wuhan Open (WTA)', category: 'sport', startMonth: 10, startDay: 12, endMonth: 10, endDay: 18 },
+  { id: 'tennis-paris-masters', name: 'Paris Masters (ATP)', category: 'sport', startMonth: 11, startDay: 2, endMonth: 11, endDay: 8 },
+  { id: 'tennis-wta-finals', name: 'WTA Finals (WTA)', category: 'sport', startMonth: 11, startDay: 1, endMonth: 11, endDay: 8 },
+  { id: 'tennis-atp-finals', name: 'ATP Finals (ATP)', category: 'sport', startMonth: 11, startDay: 10, endMonth: 11, endDay: 17 },
+  { id: 'tennis-davis-cup', name: 'Davis Cup (ATP)', category: 'sport', startMonth: 11, startDay: 24, endMonth: 11, endDay: 29 },
+
+  // PPA Pickleball Tour (Remaining 2026–2027 Non-Open Events)
+  { id: 'ppa-masters-2027', name: 'Carvana Pickleball Masters (PPA)', category: 'sport', year: 2027, endYear: 2027, startMonth: 1, startDay: 11, endMonth: 1, endDay: 17 },
+  { id: 'ppa-mesa-cup-2027', name: 'Carvana Mesa Cup (PPA)', category: 'sport', year: 2027, endYear: 2027, startMonth: 2, startDay: 15, endMonth: 2, endDay: 21 },
+  { id: 'ppa-greater-zion-cup-2027', name: 'Greater Zion Cup (PPA)', category: 'sport', year: 2027, endYear: 2027, startMonth: 3, startDay: 22, endMonth: 3, endDay: 28 },
+  { id: 'ppa-players-championships-2027', name: 'Veolia Pickleball Players Championships (PPA)', category: 'sport', year: 2027, endYear: 2027, startMonth: 4, startDay: 26, endMonth: 5, endDay: 2 },
+  { id: 'ppa-finals-2027', name: 'PPA Finals (PPA)', category: 'sport', year: 2027, endYear: 2027, startMonth: 5, startDay: 10, endMonth: 5, endDay: 16 },
 
   // US Government Fiscal Year (1-week windows)
   { id: 'fiscal-year-start', name: 'Fiscal Year Start', category: 'civic', startMonth: 10, startDay: 1, endMonth: 10, endDay: 7 },
@@ -153,6 +171,18 @@ export const seasonItems: SeasonItem[] = [
   { id: 'holiday-friday-the-13th-2027', name: 'Friday the 13th', category: 'holiday', year: 2027, startMonth: 8, startDay: 13, endMonth: 8, endDay: 13 },
   { id: 'holiday-friday-the-13th-2028', name: 'Friday the 13th', category: 'holiday', year: 2028, startMonth: 10, startDay: 13, endMonth: 10, endDay: 13 },
 
+  // Solar & Lunar Eclipses (2027–2028)
+  { id: 'eclipse-solar-2027-02-06', name: 'Annular Solar Eclipse', category: 'eclipse', year: 2027, leadInDays: 3, startMonth: 2, startDay: 6, endMonth: 2, endDay: 6 },
+  { id: 'eclipse-lunar-2027-02-20', name: 'Penumbral Lunar Eclipse', category: 'eclipse', year: 2027, leadInDays: 3, startMonth: 2, startDay: 20, endMonth: 2, endDay: 20 },
+  { id: 'eclipse-lunar-2027-07-18', name: 'Penumbral Lunar Eclipse', category: 'eclipse', year: 2027, leadInDays: 3, startMonth: 7, startDay: 18, endMonth: 7, endDay: 18 },
+  { id: 'eclipse-solar-2027-08-02', name: 'Total Solar Eclipse', category: 'eclipse', year: 2027, leadInDays: 3, startMonth: 8, startDay: 2, endMonth: 8, endDay: 2 },
+  { id: 'eclipse-lunar-2027-08-17', name: 'Penumbral Lunar Eclipse', category: 'eclipse', year: 2027, leadInDays: 3, startMonth: 8, startDay: 17, endMonth: 8, endDay: 17 },
+  { id: 'eclipse-lunar-2028-01-12', name: 'Partial Lunar Eclipse', category: 'eclipse', year: 2028, leadInDays: 3, startMonth: 1, startDay: 12, endMonth: 1, endDay: 12 },
+  { id: 'eclipse-solar-2028-01-26', name: 'Annular Solar Eclipse', category: 'eclipse', year: 2028, leadInDays: 3, startMonth: 1, startDay: 26, endMonth: 1, endDay: 26 },
+  { id: 'eclipse-lunar-2028-07-06', name: 'Partial Lunar Eclipse', category: 'eclipse', year: 2028, leadInDays: 3, startMonth: 7, startDay: 6, endMonth: 7, endDay: 6 },
+  { id: 'eclipse-solar-2028-07-22', name: 'Total Solar Eclipse', category: 'eclipse', year: 2028, leadInDays: 3, startMonth: 7, startDay: 22, endMonth: 7, endDay: 22 },
+  { id: 'eclipse-lunar-2028-12-31', name: 'Total Lunar Eclipse', category: 'eclipse', year: 2028, leadInDays: 3, startMonth: 12, startDay: 31, endMonth: 12, endDay: 31 },
+
   // 12 Zodiac Signs (Traditional Solar Dates)
   { id: 'zodiac-aries', name: 'Aries', category: 'zodiac', startMonth: 3, startDay: 21, endMonth: 4, endDay: 19 },
   { id: 'zodiac-taurus', name: 'Taurus', category: 'zodiac', startMonth: 4, startDay: 20, endMonth: 5, endDay: 20 },
@@ -169,7 +199,98 @@ export const seasonItems: SeasonItem[] = [
 ]
 
 export function isSingleDayHoliday(item: SeasonItem): boolean {
-  return item.category === 'holiday' && item.startMonth === item.endMonth && item.startDay === item.endDay
+  return (
+    item.category === 'holiday' &&
+    item.startMonth === item.endMonth &&
+    item.startDay === item.endDay &&
+    (!item.year || !item.endYear || item.year === item.endYear)
+  )
+}
+
+export function isEclipseItem(item: SeasonItem): boolean {
+  return item.category === 'eclipse'
+}
+
+export function getEffectiveLeadInDays(item: SeasonItem): number {
+  if (item.leadInDays !== null && item.leadInDays !== undefined && Number(item.leadInDays) > 0) {
+    return Number(item.leadInDays)
+  }
+  if (item.category === 'eclipse') {
+    return 3
+  }
+  if (isSingleDayHoliday(item)) {
+    return 1
+  }
+  if (item.category === 'fruit' || item.category === 'vegetable' || item.category === 'sport') {
+    return 7
+  }
+  return 0
+}
+
+export function getDaysUntilStart(item: SeasonItem, now: Date = new Date()): number | null {
+  const currentYear = now.getFullYear()
+  const todayMidnight = new Date(currentYear, now.getMonth(), now.getDate()).getTime()
+
+  if (item.year) {
+    const startMidnight = new Date(item.year, item.startMonth - 1, item.startDay).getTime()
+    return Math.round((startMidnight - todayMidnight) / 86400000)
+  }
+
+  const startVal = item.startMonth * 100 + item.startDay
+  const currentVal = (now.getMonth() + 1) * 100 + now.getDate()
+  const startYear = currentVal > startVal ? currentYear + 1 : currentYear
+  const startMidnight = new Date(startYear, item.startMonth - 1, item.startDay).getTime()
+  return Math.round((startMidnight - todayMidnight) / 86400000)
+}
+
+export function getItemLeadInLabel(item: SeasonItem, now: Date = new Date()): string | null {
+  if (isItemInSeason(item, now)) {
+    return null
+  }
+  const leadInDays = getEffectiveLeadInDays(item)
+  if (leadInDays <= 0) {
+    return null
+  }
+  const diffDays = getDaysUntilStart(item, now)
+  if (diffDays === null || diffDays <= 0 || diffDays > leadInDays) {
+    return null
+  }
+  if (item.category === 'eclipse' || leadInDays <= 3) {
+    if (diffDays === 1) return 'Tomorrow'
+    if (diffDays === 2) return 'In 2 Days'
+    if (diffDays === 3) return 'In 3 Days'
+    return 'Coming Soon'
+  }
+  if (isSingleDayHoliday(item) && diffDays === 1) {
+    return 'Tomorrow'
+  }
+  return 'Coming Soon'
+}
+
+export function getEclipseRelativeStatus(
+  item: SeasonItem,
+  now: Date = new Date()
+): 'today' | 'tomorrow' | 'in-2-days' | 'in-3-days' | 'coming-soon' | null {
+  if (!isEclipseItem(item)) {
+    return null
+  }
+
+  const diffDays = getDaysUntilStart(item, now)
+  if (diffDays === null) {
+    return null
+  }
+  if (diffDays === 0) {
+    return 'today'
+  }
+  const leadInDays = getEffectiveLeadInDays(item)
+  if (diffDays > 0 && diffDays <= leadInDays) {
+    if (diffDays === 1) return 'tomorrow'
+    if (diffDays === 2) return 'in-2-days'
+    if (diffDays === 3) return 'in-3-days'
+    return 'coming-soon'
+  }
+
+  return null
 }
 
 export function getHolidayDayRelativeStatus(item: SeasonItem, now: Date = new Date()): 'today' | 'tomorrow' | 'yesterday' | null {
@@ -200,19 +321,29 @@ export function getHolidayDayRelativeStatus(item: SeasonItem, now: Date = new Da
 }
 
 export function isItemInSeason(item: SeasonItem, date: Date = new Date()): boolean {
-  if (item.year && item.year !== date.getFullYear()) {
-    return false
+  if (isEclipseItem(item)) {
+    return getEclipseRelativeStatus(item, date) === 'today'
   }
 
   if (isSingleDayHoliday(item)) {
     return getHolidayDayRelativeStatus(item, date) === 'today'
   }
 
+  const startVal = item.startMonth * 100 + item.startDay
+  const endVal = item.endMonth * 100 + item.endDay
+
+  if (item.year || item.endYear) {
+    const startYear = item.year ?? date.getFullYear()
+    const endYear = item.endYear ?? (startVal <= endVal ? startYear : startYear + 1)
+    const targetMidnight = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+    const startMidnight = new Date(startYear, item.startMonth - 1, item.startDay).getTime()
+    const endMidnight = new Date(endYear, item.endMonth - 1, item.endDay).getTime()
+    return targetMidnight >= startMidnight && targetMidnight <= endMidnight
+  }
+
   const month = date.getMonth() + 1
   const day = date.getDate()
   const currentVal = month * 100 + day
-  const startVal = item.startMonth * 100 + item.startDay
-  const endVal = item.endMonth * 100 + item.endDay
 
   if (startVal <= endVal) {
     return currentVal >= startVal && currentVal <= endVal
@@ -220,37 +351,18 @@ export function isItemInSeason(item: SeasonItem, date: Date = new Date()): boole
   return currentVal >= startVal || currentVal <= endVal
 }
 
-export function isItemComingSoon(item: SeasonItem, now: Date = new Date(), daysThreshold: number = 7): boolean {
-  if (
-    item.category === 'holiday' ||
-    item.category === 'zodiac' ||
-    item.category === 'moon' ||
-    item.category === 'civic' ||
-    item.id === 'fiscal-year-start' ||
-    item.id === 'fiscal-year-end'
-  ) {
-    return false
-  }
-
+export function isItemComingSoon(item: SeasonItem, now: Date = new Date(), daysThreshold?: number): boolean {
   if (isItemInSeason(item, now)) {
     return false
   }
 
-  const currentYear = now.getFullYear()
-  const todayStart = new Date(currentYear, now.getMonth(), now.getDate()).getTime()
-
-  const startVal = item.startMonth * 100 + item.startDay
-  const currentVal = (now.getMonth() + 1) * 100 + now.getDate()
-
-  let startYear = currentYear
-  if (currentVal > startVal) {
-    startYear = currentYear + 1
+  const effectiveThreshold = daysThreshold ?? getEffectiveLeadInDays(item)
+  if (effectiveThreshold <= 0) {
+    return false
   }
 
-  const startDate = new Date(startYear, item.startMonth - 1, item.startDay).getTime()
-  const diffDays = Math.round((startDate - todayStart) / 86400000)
-
-  return diffDays > 0 && diffDays <= daysThreshold
+  const diffDays = getDaysUntilStart(item, now)
+  return diffDays !== null && diffDays > 0 && diffDays <= effectiveThreshold
 }
 
 export function isItemEndingSoon(item: SeasonItem, now: Date = new Date(), daysThreshold: number = 10): boolean {
@@ -263,6 +375,8 @@ export function isItemEndingSoon(item: SeasonItem, now: Date = new Date(), daysT
     item.category === 'zodiac' ||
     item.category === 'moon' ||
     item.category === 'civic' ||
+    item.category === 'eclipse' ||
+    item.category === 'other' ||
     item.id === 'fiscal-year-start' ||
     item.id === 'fiscal-year-end'
   ) {
@@ -271,9 +385,13 @@ export function isItemEndingSoon(item: SeasonItem, now: Date = new Date(), daysT
 
   const startVal = item.startMonth * 100 + item.startDay
   const endVal = item.endMonth * 100 + item.endDay
-  const durationDays = startVal <= endVal
-    ? Math.round((new Date(2026, item.endMonth - 1, item.endDay).getTime() - new Date(2026, item.startMonth - 1, item.startDay).getTime()) / 86400000)
-    : Math.round((new Date(2027, item.endMonth - 1, item.endDay).getTime() - new Date(2026, item.startMonth - 1, item.startDay).getTime()) / 86400000)
+  const durationStartYear = item.year ?? 2026
+  const durationEndYear = item.endYear ?? (startVal <= endVal ? durationStartYear : durationStartYear + 1)
+  const durationDays = Math.round(
+    (new Date(durationEndYear, item.endMonth - 1, item.endDay).getTime() -
+      new Date(durationStartYear, item.startMonth - 1, item.startDay).getTime()) /
+      86400000
+  )
 
   // For Sumo, Tennis, and other short events lasting 14 days or less, show Ending Soon 2 days in advance
   const isShortEvent = item.id.startsWith('tennis-') || item.id.startsWith('sumo-') || durationDays <= 14
@@ -283,8 +401,8 @@ export function isItemEndingSoon(item: SeasonItem, now: Date = new Date(), daysT
   const todayStart = new Date(currentYear, now.getMonth(), now.getDate()).getTime()
   const currentVal = (now.getMonth() + 1) * 100 + now.getDate()
 
-  let endYear = currentYear
-  if (startVal > endVal && currentVal >= startVal) {
+  let endYear = item.endYear ?? (item.year ? (startVal <= endVal ? item.year : item.year + 1) : currentYear)
+  if (!item.year && !item.endYear && startVal > endVal && currentVal >= startVal) {
     endYear = currentYear + 1
   }
 
@@ -305,7 +423,7 @@ export function formatApproximateDate(month: number, day: number): string {
   return `End of ${monthName}`
 }
 
-export function formatActualDate(month: number, day: number, year?: number): string {
+export function formatActualDate(month: number, day: number, year?: number | null): string {
   const monthName = MONTH_NAMES[month - 1] || ''
   return year ? `${monthName} ${day}, ${year}` : `${monthName} ${day}`
 }
@@ -326,7 +444,10 @@ export function getSportSeasonYears(item: SeasonItem, now: Date = new Date()): {
   let currentStartYear: number
   let currentEndYear: number
 
-  if (rollsOver) {
+  if (item.year || item.endYear) {
+    currentStartYear = item.year ?? currentYear
+    currentEndYear = item.endYear ?? (rollsOver ? currentStartYear + 1 : currentStartYear)
+  } else if (rollsOver) {
     if (currentVal <= endVal) {
       currentStartYear = currentYear - 1
       currentEndYear = currentYear
@@ -348,12 +469,16 @@ export function getSportSeasonYears(item: SeasonItem, now: Date = new Date()): {
 }
 
 export function formatDateRange(item: SeasonItem, now: Date = new Date()): string {
+  const hasExplicitYears = Boolean(item.year || item.endYear)
   if (
     item.category === 'sport' ||
     item.category === 'civic' ||
     item.category === 'holiday' ||
     item.category === 'zodiac' ||
-    item.category === 'moon'
+    item.category === 'moon' ||
+    item.category === 'eclipse' ||
+    item.category === 'other' ||
+    hasExplicitYears
   ) {
     if (item.category === 'sport') {
       const { currentStartYear, currentEndYear } = getSportSeasonYears(item, now)
@@ -362,8 +487,21 @@ export function formatDateRange(item: SeasonItem, now: Date = new Date()): strin
       return `${startStr} – ${endStr}`
     }
 
-    if (item.startMonth === item.endMonth && item.startDay === item.endDay) {
-      return formatActualDate(item.startMonth, item.startDay, item.year)
+    const startVal = item.startMonth * 100 + item.startDay
+    const endVal = item.endMonth * 100 + item.endDay
+    const startYear = item.year ?? null
+    const endYear = item.endYear ?? (startYear ? (startVal <= endVal ? startYear : startYear + 1) : null)
+
+    if (item.startMonth === item.endMonth && item.startDay === item.endDay && startYear === endYear) {
+      return formatActualDate(item.startMonth, item.startDay, startYear)
+    }
+
+    if (hasExplicitYears) {
+      const resolvedStartYear = startYear ?? now.getFullYear()
+      const resolvedEndYear = endYear ?? (startVal <= endVal ? resolvedStartYear : resolvedStartYear + 1)
+      const startStr = formatActualDate(item.startMonth, item.startDay, resolvedStartYear)
+      const endStr = formatActualDate(item.endMonth, item.endDay, resolvedEndYear)
+      return `${startStr} – ${endStr}`
     }
 
     const startStr = formatActualDate(item.startMonth, item.startDay)

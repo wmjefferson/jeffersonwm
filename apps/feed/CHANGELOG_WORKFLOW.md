@@ -21,6 +21,20 @@ Release entries are not a separate database or service. They are standard feed e
 - a semantic version title
 - 3 short “What’s New” bullets
 
+Every Codex-authored entry also carries authoring provenance in its title:
+
+- `Codex · <model> · <thinking> — <entry title>`
+
+Record the actual application, model and thinking level in the conversation handoff and the Feed entry when known. Leave the editor fields empty for personal posts. Never fill in a missing model or thinking level from an earlier session.
+
+### GitHub notes
+
+The owner continues writing GitHub notes. Keep GitHub as the source. Match reviewed credits in `scripts/github-credits.json` by the full comment URL, or by the issue URL for an opening event only. Include only the fields supported by that note. Use `version` for ambiguous version labels. Exclude plans, incidental mentions and unrelated ticket activity.
+
+With the Feed database environment loaded, run `node scripts/apply-github-credits.mjs` to preview matches. Add `--apply` to persist reviewed credits in `feed_items.github_credit`. This preserves imported titles, bodies and pin order. Repeated imports with the same external ID keep their credits. Rerun the preview after syncing to detect new duplicate imports.
+
+The Feed combines all reviewed credits for each repository and issue number before grouping or filtering. Every event for that ticket displays the same Ticket history badges, even when the event predates a model's use. Direct evidence remains separate. Additional verified session credits live in `src/attribution.ts`. Update the ticket key or exact post external ID there when recovering history. Check release links against the project before adding a reviewed link. Rebuild and publish after changing these mappings.
+
 Those release entries appear:
 
 - in the main feed chronologically
@@ -236,6 +250,9 @@ The feed backend already accepts this shape directly:
 ```json
 {
   "source": "release",
+  "application": "Codex",
+  "model": "GPT-5",
+  "thinking": "Standard",
   "entries": [
     {
       "id": "battalion-v1.0.1",
@@ -256,6 +273,7 @@ The feed backend already accepts this shape directly:
 ### Notes
 
 - `source` should usually be `"release"`
+- `application`, `model`, and `thinking` are required for new Codex-authored entries
 - `id` should be stable and unique
 - `appName` is the public app/site name
 - `version` becomes part of the title

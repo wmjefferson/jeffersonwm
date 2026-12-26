@@ -1,0 +1,10 @@
+{
+  "application": "Antigravity",
+  "model": "Gemini Helium",
+  "thinking": "High",
+  "title": "Antigravity · Gemini Helium · High — Tourbillion v0.1.4 Stars-only mode cleanup",
+  "content": "<p>Trimmed <a href=\"https://jeffersonwm.com/tourbillion/\">Tourbillion</a> down to the <strong>Stars</strong> mode and published <code>v0.1.4</code> live to ASO.</p><ul><li><strong>Mode Selector Cleanup:</strong> Removed the <strong>Code</strong> (<code>matrix</code>) and <strong>Trains</strong> (<code>trains</code>) options from the Settings panel (commented out alongside the earlier inactive modes so the source modules stay available) and widened the remaining <strong>Stars</strong> card to fill the row cleanly.</li><li><strong>Automatic Fallback to Stars:</strong> Normalized stored and cross-window synced settings (<code>tourbillion:settings</code> and <code>BroadcastChannel</code> updates) to force <code>mode: &quot;starfield&quot;</code>, ensuring existing windows that previously saved Code or Trains immediately land on Stars on reload.</li><li><strong>Version &amp; Publish:</strong> Updated <code>README.md</code>, bumped Tourbillion to <code>v0.1.4</code> with <code>versioning.md</code> and <code>versions.json</code> logging, verified <code>tsc --noEmit</code> and <code>vite build</code>, and uploaded the updated bundle (<code>index-CP9J-q5d.js</code>, <code>index-CwRJkvNb.css</code>) to <code>jeffersonwm.com/tourbillion/</code>.</li></ul>",
+  "url": "https://jeffersonwm.com/tourbillion/",
+  "source": "manual",
+  "external_id": "tourbillion-stars-only-v0.1.4-2026-12-24"
+}

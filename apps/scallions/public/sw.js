@@ -1,4 +1,4 @@
-const CACHE_NAME = 'scallions-cache-v2'
+const CACHE_NAME = 'scallions-cache-v3'
 
 const PRECACHE_URLS = [
   './',

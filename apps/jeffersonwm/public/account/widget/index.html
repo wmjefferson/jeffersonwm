@@ -134,8 +134,57 @@
         transform: scaleX(1);
       }
 
+      #view-tickets h2 { margin: 0; font: 1.4rem 'Young Serif', serif; }
+      #view-tickets .dates-header-row { flex-wrap: wrap; gap: .75rem; }
+      #ticket-search { width: min(100%, 26rem); min-width: 0; }
+      #ticket-status:empty, #tickets-total:empty { display: none; }
+      .ticket-row {
+        display: grid;
+        grid-template-columns: 11rem minmax(0, 1fr);
+        gap: .5rem 1rem;
+        border-top: 1px solid var(--line);
+        padding: 1rem 0;
+        overflow-wrap: anywhere;
+      }
+      .ticket-row h3 { margin: 0; font-size: 1.12rem; line-height: 1.3; }
+      .ticket-row a { color: #375b81; text-underline-offset: .18rem; }
+      .ticket-number { font-weight: 600; align-self: start; }
+      .ticket-badges { display: flex; gap: .35rem; flex-wrap: wrap; margin: .55rem 0; }
+      .ticket-badges span { padding: .16rem .55rem; border-radius: .45rem; font-size: .82rem; font-weight: 600; color: #53318b; background: #eee7fc; }
+      .ticket-badges [data-field="application"] { color: #204e89; background: #e1edff; }
+      .ticket-badges [data-field="thinking"] { color: #82450e; background: #ffefce; }
+      .ticket-badges [data-field="source"] { color: #344155; background: #e8edf3; }
+      .ticket-row summary { color: #48566a; font-size: .92rem; cursor: pointer; }
+      .ticket-row details a { display: block; padding: .4rem 0; }
+      @media (max-width: 640px) {
+        .ticket-row { grid-template-columns: minmax(0, 1fr); }
+      }
+
       /* View Tabs */
+      #view-pinned h2 { margin: 0; font: 1.4rem 'Young Serif', serif; }
+      #view-pinned p { margin: .25rem 0 0; color: var(--muted); }
+      #pinned-total-badge:empty, #pin-status:empty { display: none; }
+      #pin-list { display: grid; gap: 1.75rem; }
+      #pin-list h3 { margin: 0 0 .6rem; font-size: 1.05rem; }
+      .pin-row {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: .8rem; border-top: 1px solid var(--line); padding: 1rem 0;
+        overflow-wrap: anywhere;
+      }
+      .pin-row a { color: var(--ink); font-size: 1.15rem; font-weight: 600; text-underline-offset: .2rem; }
+      .pin-row a:hover, .pin-row summary { color: var(--accent-hover); }
+      .pin-row summary { cursor: pointer; }
+      .pin-meta, .pin-row details { margin-top: .35rem; font-size: .93rem; line-height: 1.5; }
+      .pin-meta { color: var(--muted); }
+      #view-pinned button { flex: none; }
+      #view-pinned button:disabled { opacity: .55; cursor: wait; }
+      #view-pinned .dates-header-row { gap: 1rem; flex-wrap: wrap; }
+      @media (max-width: 520px) {
+        .pin-row { align-items: flex-start; flex-direction: column; }
+      }
+
       .tabs {
+        flex-wrap: wrap;
         display: flex;
         gap: 0.5rem;
         margin-bottom: 1.5rem;
@@ -770,6 +819,11 @@
       .badge-category--moon {
         background: #e0e7ff;
         color: #3730a3;
+      }
+
+      .badge-category--eclipse {
+        background: #1f2937;
+        color: #f9fafb;
       }
 
       .badge-category--other {
@@ -1569,6 +1623,117 @@
         color: var(--muted);
       }
 
+      .season-modal-card {
+        width: min(860px, 100%);
+        max-height: 92vh;
+        overflow-y: auto;
+      }
+
+      .season-top-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+
+      .season-name-dates-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 0.85rem;
+        align-items: end;
+      }
+
+      .season-live-dates-box {
+        min-height: 40px;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #f8fafc;
+        color: var(--ink);
+        font-size: 0.92rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .season-live-dates-box.is-warning {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #b91c1c;
+      }
+
+      .season-next-year-pill {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 0.12rem 0.45rem;
+        border-radius: 999px;
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1d4ed8;
+        white-space: nowrap;
+      }
+
+      .season-recurring-box {
+        min-height: 40px;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        cursor: pointer;
+        user-select: none;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--ink);
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+
+      .season-recurring-box:hover {
+        border-color: var(--ink);
+      }
+
+      .season-recurring-box input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--ink);
+        cursor: pointer;
+      }
+
+      .season-dates-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        align-items: start;
+      }
+
+      .season-year-group[hidden] {
+        display: none;
+      }
+
+      .season-added-meta {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: -0.35rem;
+      }
+
+      .season-added-meta[hidden] {
+        display: none;
+      }
+
+      .season-meta-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.15fr;
+        gap: 0.75rem;
+        align-items: end;
+      }
+
       @media (max-width: 720px) {
         body {
           padding: 1.5rem;
@@ -1584,7 +1749,10 @@
           grid-template-columns: 1fr;
         }
 
-        .form-row {
+        .form-row,
+        .season-name-dates-row,
+        .season-meta-row,
+        .season-dates-grid {
           grid-template-columns: 1fr;
         }
       }
@@ -1614,6 +1782,12 @@
           </button>
           <button class="tab-button" id="tab-singles" type="button">
             Singles <span class="tab-badge" id="singles-total-badge">1</span>
+          </button>
+          <button class="tab-button" id="tab-pinned" type="button">
+            Pinned <span class="tab-badge" id="pinned-total-badge"></span>
+          </button>
+          <button class="tab-button" id="tab-tickets" type="button">
+            Ticket History <span class="tab-badge" id="tickets-total"></span>
           </button>
         </div>
 
@@ -1848,6 +2022,30 @@
             <div class="empty-state" id="singles-empty" hidden>No singles match your search.</div>
           </div>
         </section>
+        <section id="view-pinned" hidden>
+          <div class="dates-section">
+            <div class="dates-header-row">
+              <div>
+                <h2>Feed pin history</h2>
+                <p>Open a title to read the entry. Re-pin moves it to the top of Feed.</p>
+              </div>
+              <button type="button" class="primary-btn" id="pin-refresh">Refresh</button>
+            </div>
+            <div id="pin-status" role="status"></div>
+            <div id="pin-list"></div>
+          </div>
+        </section>
+        <section id="view-tickets" hidden>
+          <div class="dates-section">
+            <div class="dates-header-row">
+              <h2>Ticket History</h2>
+              <input id="ticket-search" class="search-input" type="search" placeholder="Find a title, ticket number or badge" aria-label="Search ticket history">
+              <button type="button" class="primary-btn" id="ticket-refresh">Refresh</button>
+            </div>
+            <div id="ticket-status" role="status"></div>
+            <div id="ticket-list"></div>
+          </div>
+        </section>
       </main>
 
       <!-- Login Required Prompt (for unauthenticated visitors) -->
@@ -1911,116 +2109,157 @@
 
     <!-- Modal: Add / Edit Season Item -->
     <div class="modal-backdrop" id="season-modal" hidden>
-      <div class="modal-card">
+      <div class="modal-card season-modal-card">
         <h2 id="season-modal-title">Add Season Item</h2>
         <form class="modal-form" id="season-form">
           <input type="hidden" id="season-id" name="id" />
 
-          <div class="form-group">
-            <label for="season-name">Item Name</label>
-            <input type="text" id="season-name" name="name" required placeholder="e.g. Asparagus or NBA Basketball" />
-          </div>
-
-          <div class="form-group">
-            <label for="season-category">Category</label>
-            <select class="select-input" id="season-category" name="category" required style="width: 100%;">
-              <option value="fruit">Fruit</option>
-              <option value="vegetable">Vegetable</option>
-              <option value="sport">Sport</option>
-              <option value="holiday">Holiday</option>
-              <option value="civic">Civic</option>
-              <option value="zodiac">Zodiac</option>
-              <option value="moon">Moon</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-
-          <!-- Start Date Block -->
-          <div class="date-picker-block">
-            <div class="date-picker-header">
-              <span class="date-picker-title">Start Date</span>
-            </div>
-            <div class="form-group">
-              <label for="season-start-month" class="sub-label">Month</label>
-              <select class="select-input" id="season-start-month" name="start_month" required style="width: 100%;">
-                <option value="1">January (1)</option>
-                <option value="2">February (2)</option>
-                <option value="3">March (3)</option>
-                <option value="4">April (4)</option>
-                <option value="5">May (5)</option>
-                <option value="6">June (6)</option>
-                <option value="7">July (7)</option>
-                <option value="8">August (8)</option>
-                <option value="9">September (9)</option>
-                <option value="10">October (10)</option>
-                <option value="11">November (11)</option>
-                <option value="12">December (12)</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin-top: 0.25rem;">
-              <label class="sub-label">Day Selection</label>
-              <div class="day-preset-boxes" id="season-start-preset-boxes">
-                <button type="button" class="day-preset-btn" data-target="start" data-preset="mid">
-                  <span class="day-preset-name">Mid-month</span>
-                  <span class="day-preset-sub">15th</span>
-                </button>
-                <button type="button" class="day-preset-btn" data-target="start" data-preset="end">
-                  <span class="day-preset-name">End of Month</span>
-                  <span class="day-preset-sub" id="season-start-end-sub">31st</span>
-                </button>
-                <button type="button" class="day-preset-btn is-active" data-target="start" data-preset="specific">
-                  <span class="day-preset-name">Specific date</span>
-                  <span class="day-preset-sub" id="season-start-spec-sub">1st</span>
-                </button>
+          <div class="season-top-section">
+            <div class="season-name-dates-row">
+              <div class="form-group">
+                <label for="season-name">Item Name</label>
+                <input type="text" id="season-name" name="name" required placeholder="e.g. Asparagus or NBA Basketball" />
               </div>
-              <div class="day-specific-row" id="season-start-specific-row" style="margin-top: 0.5rem;">
-                <input type="number" id="season-start-day" name="start_day" min="1" max="31" value="1" placeholder="Day" class="day-num-input" />
-                <span class="day-limit-text" id="season-start-limit-text">Limit: 1 – 31</span>
+              <div class="form-group">
+                <label>Season Dates</label>
+                <div class="season-live-dates-box" id="season-live-dates" aria-live="polite">
+                  <span id="season-live-dates-text">January 1 – December 31</span>
+                  <span class="season-next-year-pill" id="season-next-year-pill" hidden>Next Year</span>
+                </div>
+              </div>
+            </div>
+            <div class="season-added-meta" id="season-added-meta" hidden></div>
+
+            <div class="season-meta-row">
+              <div class="form-group">
+                <label for="season-category">Category</label>
+                <select class="select-input" id="season-category" name="category" required style="width: 100%;">
+                  <option value="fruit">Fruit</option>
+                  <option value="vegetable">Vegetable</option>
+                  <option value="sport">Sport</option>
+                  <option value="holiday">Holiday</option>
+                  <option value="civic">Civic</option>
+                  <option value="zodiac">Zodiac</option>
+                  <option value="moon">Moon</option>
+                  <option value="eclipse">Eclipse</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="season-lead-in">Lead-In</label>
+                <select class="select-input" id="season-lead-in" name="lead_in_days" style="width: 100%;">
+                  <option value="">Default</option>
+                  <option value="3">3 Days</option>
+                  <option value="7">7 Days</option>
+                  <option value="14">2 Weeks</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="season-recurring">Recurring</label>
+                <label class="season-recurring-box" for="season-recurring">
+                  <input type="checkbox" id="season-recurring" name="recurring" checked />
+                  <span>Every Year (Recurring)</span>
+                </label>
               </div>
             </div>
           </div>
 
-          <!-- End Date Block -->
-          <div class="date-picker-block">
-            <div class="date-picker-header">
-              <span class="date-picker-title">End Date</span>
-            </div>
-            <div class="form-group">
-              <label for="season-end-month" class="sub-label">Month</label>
-              <select class="select-input" id="season-end-month" name="end_month" required style="width: 100%;">
-                <option value="1">January (1)</option>
-                <option value="2">February (2)</option>
-                <option value="3">March (3)</option>
-                <option value="4">April (4)</option>
-                <option value="5">May (5)</option>
-                <option value="6">June (6)</option>
-                <option value="7">July (7)</option>
-                <option value="8">August (8)</option>
-                <option value="9">September (9)</option>
-                <option value="10">October (10)</option>
-                <option value="11">November (11)</option>
-                <option value="12">December (12)</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin-top: 0.25rem;">
-              <label class="sub-label">Day Selection</label>
-              <div class="day-preset-boxes" id="season-end-preset-boxes">
-                <button type="button" class="day-preset-btn" data-target="end" data-preset="mid">
-                  <span class="day-preset-name">Mid-month</span>
-                  <span class="day-preset-sub">15th</span>
-                </button>
-                <button type="button" class="day-preset-btn is-active" data-target="end" data-preset="end">
-                  <span class="day-preset-name">End of Month</span>
-                  <span class="day-preset-sub" id="season-end-end-sub">31st</span>
-                </button>
-                <button type="button" class="day-preset-btn" data-target="end" data-preset="specific">
-                  <span class="day-preset-name">Specific date</span>
-                  <span class="day-preset-sub" id="season-end-spec-sub">31st</span>
-                </button>
+          <div class="season-dates-grid">
+            <!-- Start Date Block (Left) -->
+            <div class="date-picker-block">
+              <div class="date-picker-header">
+                <span class="date-picker-title">Start Date</span>
               </div>
-              <div class="day-specific-row" id="season-end-specific-row" style="display: none; margin-top: 0.5rem;">
-                <input type="number" id="season-end-day" name="end_day" min="1" max="31" value="31" placeholder="Day" class="day-num-input" />
-                <span class="day-limit-text" id="season-end-limit-text">Limit: 1 – 31</span>
+              <div class="form-group">
+                <label for="season-start-month" class="sub-label">Month</label>
+                <select class="select-input" id="season-start-month" name="start_month" required style="width: 100%;">
+                  <option value="1">January (1)</option>
+                  <option value="2">February (2)</option>
+                  <option value="3">March (3)</option>
+                  <option value="4">April (4)</option>
+                  <option value="5">May (5)</option>
+                  <option value="6">June (6)</option>
+                  <option value="7">July (7)</option>
+                  <option value="8">August (8)</option>
+                  <option value="9">September (9)</option>
+                  <option value="10">October (10)</option>
+                  <option value="11">November (11)</option>
+                  <option value="12">December (12)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-top: 0.25rem;">
+                <label class="sub-label">Day Selection</label>
+                <div class="day-preset-boxes" id="season-start-preset-boxes">
+                  <button type="button" class="day-preset-btn" data-target="start" data-preset="mid">
+                    <span class="day-preset-name">Mid-month</span>
+                    <span class="day-preset-sub">15th</span>
+                  </button>
+                  <button type="button" class="day-preset-btn" data-target="start" data-preset="end">
+                    <span class="day-preset-name">End of Month</span>
+                    <span class="day-preset-sub" id="season-start-end-sub">31st</span>
+                  </button>
+                  <button type="button" class="day-preset-btn is-active" data-target="start" data-preset="specific">
+                    <span class="day-preset-name">Specific date</span>
+                    <span class="day-preset-sub" id="season-start-spec-sub">1st</span>
+                  </button>
+                </div>
+                <div class="day-specific-row" id="season-start-specific-row" style="margin-top: 0.5rem;">
+                  <input type="number" id="season-start-day" name="start_day" min="1" max="31" value="1" placeholder="Day" class="day-num-input" />
+                  <span class="day-limit-text" id="season-start-limit-text">Limit: 1 – 31</span>
+                </div>
+              </div>
+              <div class="form-group season-year-group" id="season-start-year-group" hidden>
+                <label for="season-start-year" class="sub-label">Start Year</label>
+                <select class="select-input" id="season-start-year" name="start_year" style="width: 100%;"></select>
+              </div>
+            </div>
+
+            <!-- End Date Block (Right) -->
+            <div class="date-picker-block">
+              <div class="date-picker-header">
+                <span class="date-picker-title">End Date</span>
+              </div>
+              <div class="form-group">
+                <label for="season-end-month" class="sub-label">Month</label>
+                <select class="select-input" id="season-end-month" name="end_month" required style="width: 100%;">
+                  <option value="1">January (1)</option>
+                  <option value="2">February (2)</option>
+                  <option value="3">March (3)</option>
+                  <option value="4">April (4)</option>
+                  <option value="5">May (5)</option>
+                  <option value="6">June (6)</option>
+                  <option value="7">July (7)</option>
+                  <option value="8">August (8)</option>
+                  <option value="9">September (9)</option>
+                  <option value="10">October (10)</option>
+                  <option value="11">November (11)</option>
+                  <option value="12">December (12)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-top: 0.25rem;">
+                <label class="sub-label">Day Selection</label>
+                <div class="day-preset-boxes" id="season-end-preset-boxes">
+                  <button type="button" class="day-preset-btn" data-target="end" data-preset="mid">
+                    <span class="day-preset-name">Mid-month</span>
+                    <span class="day-preset-sub">15th</span>
+                  </button>
+                  <button type="button" class="day-preset-btn is-active" data-target="end" data-preset="end">
+                    <span class="day-preset-name">End of Month</span>
+                    <span class="day-preset-sub" id="season-end-end-sub">31st</span>
+                  </button>
+                  <button type="button" class="day-preset-btn" data-target="end" data-preset="specific">
+                    <span class="day-preset-name">Specific date</span>
+                    <span class="day-preset-sub" id="season-end-spec-sub">31st</span>
+                  </button>
+                </div>
+                <div class="day-specific-row" id="season-end-specific-row" style="display: none; margin-top: 0.5rem;">
+                  <input type="number" id="season-end-day" name="end_day" min="1" max="31" value="31" placeholder="Day" class="day-num-input" />
+                  <span class="day-limit-text" id="season-end-limit-text">Limit: 1 – 31</span>
+                </div>
+              </div>
+              <div class="form-group season-year-group" id="season-end-year-group" hidden>
+                <label for="season-end-year" class="sub-label">End Year</label>
+                <select class="select-input" id="season-end-year" name="end_year" style="width: 100%;"></select>
               </div>
             </div>
           </div>
@@ -2762,68 +3001,240 @@
         btnModalCancel.addEventListener('click', () => { dateModal.hidden = true; });
         btnAddDate.addEventListener('click', openAddEventModal);
 
-        // Tab Switching
-        tabFonts.addEventListener('click', () => {
-          activeTab = 'fonts';
-          tabFonts.classList.add('is-active');
-          tabDates.classList.remove('is-active');
-          tabSeasons.classList.remove('is-active');
-          tabSingles.classList.remove('is-active');
-          viewFonts.hidden = false;
-          viewDates.hidden = true;
-          viewSeasons.hidden = true;
-          viewSingles.hidden = true;
+        const pinList = document.getElementById('pin-list');
+        const pinStatus = document.getElementById('pin-status');
+        const refreshPins = document.getElementById('pin-refresh');
+        const pinDates = new Intl.DateTimeFormat('en-US', {
+          month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+          timeZone: 'America/Los_Angeles', timeZoneName: 'short'
         });
+        let pinRequest = 0;
 
-        tabDates.addEventListener('click', () => {
-          activeTab = 'dates';
-          tabDates.classList.add('is-active');
-          tabFonts.classList.remove('is-active');
-          tabSeasons.classList.remove('is-active');
-          tabSingles.classList.remove('is-active');
-          viewDates.hidden = false;
-          viewFonts.hidden = true;
-          viewSeasons.hidden = true;
-          viewSingles.hidden = true;
-        });
+        function renderPins(entries) {
+          pinList.replaceChildren();
+          const current = entries.filter(entry => entry.pinned).sort((a,b) => a.position - b.position);
+          const previous = entries.filter(entry => !entry.pinned);
+          document.getElementById('pinned-total-badge').textContent = entries.length;
+          for (const [heading, rows] of [['Currently pinned', current], ['Previously pinned', previous]]) {
+            if (!rows.length) continue;
+            const section = document.createElement('section');
+            const label = document.createElement('h3');
+            label.textContent = heading + ' (' + rows.length + ')';
+            section.append(label);
+            for (const entry of rows) {
+              const row = document.createElement('article');
+              row.className = 'pin-row';
+              const info = document.createElement('div');
+              const title = document.createElement(entry.removed ? 'strong' : 'a');
+              title.textContent = entry.title;
+              if (!entry.removed) {
+                title.href = '/feed/#entry-' + entry.id;
+                title.target = '_blank';
+                title.rel = 'noopener';
+              }
+              info.append(title);
+              const describe = event => ({ pinned: 'Pinned', unpinned: 'Unpinned', deleted: 'Deleted' }[event.action] + ' ' + pinDates.format(new Date(event.date)));
+              const latest = document.createElement('div');
+              latest.className = 'pin-meta';
+              latest.textContent = '#' + entry.id + ' · ' + describe(entry.events[0]);
+              info.append(latest);
+              if (entry.events.length > 1) {
+                const history = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = 'Earlier activity (' + (entry.events.length - 1) + ')';
+                history.append(summary);
+                for (const event of entry.events.slice(1)) {
+                  const line = document.createElement('div');
+                  line.textContent = describe(event);
+                  history.append(line);
+                }
+                info.append(history);
+              }
+              row.append(info);
+              if (!entry.pinned && !entry.removed) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'primary-btn';
+                button.textContent = 'Re-pin';
+                button.setAttribute('aria-label', 'Re-pin ' + entry.title);
+                button.onclick = () => loadPins(entry);
+                row.append(button);
+              }
+              section.append(row);
+            }
+            pinList.append(section);
+          }
+        }
 
-        tabSeasons.addEventListener('click', () => {
-          activeTab = 'seasons';
-          tabSeasons.classList.add('is-active');
-          tabFonts.classList.remove('is-active');
-          tabDates.classList.remove('is-active');
-          tabSingles.classList.remove('is-active');
-          viewSeasons.hidden = false;
-          viewFonts.hidden = true;
-          viewDates.hidden = true;
-          viewSingles.hidden = true;
-          renderSeasons();
-        });
+        async function loadPins(entry) {
+          if (refreshPins.disabled) return;
+          const request = ++pinRequest;
+          refreshPins.disabled = true;
+          pinList.querySelectorAll('button').forEach(button => button.disabled = true);
+          pinStatus.textContent = entry ? 'Pinning…' : 'Loading pin history…';
+          try {
+            const response = await fetch('/account/widget/pins.php', {
+              cache: 'no-store', credentials: 'same-origin',
+              ...(entry ? {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Widget-Action': 'repin' },
+                body: JSON.stringify({ id: entry.id })
+              } : {})
+            });
+            const data = await response.json();
+            if (request !== pinRequest) return;
+            if (!response.ok) {
+              if (response.status === 403) pinList.replaceChildren();
+              throw new Error(data.error);
+            }
+            renderPins(data.entries);
+            pinStatus.textContent = entry ? entry.title + ' is pinned at the top of Feed.' :
+              data.entries.length ? '' : 'No pin history yet.';
+          } catch (error) {
+            if (request === pinRequest) pinStatus.textContent = 'Could not load the latest pin history. Refresh to try again.';
+          } finally {
+            if (request === pinRequest) {
+              refreshPins.disabled = false;
+              pinList.querySelectorAll('button').forEach(button => button.disabled = false);
+            }
+          }
+        }
+        refreshPins.onclick = () => loadPins();
 
-        tabSingles.addEventListener('click', () => {
-          activeTab = 'singles';
-          tabSingles.classList.add('is-active');
-          tabFonts.classList.remove('is-active');
-          tabDates.classList.remove('is-active');
-          tabSeasons.classList.remove('is-active');
-          viewSingles.hidden = false;
-          viewFonts.hidden = true;
-          viewDates.hidden = true;
-          viewSeasons.hidden = true;
-          renderSingles();
-        });
+        const ticketList = document.getElementById('ticket-list');
+        const ticketSearch = document.getElementById('ticket-search');
+        const ticketStatus = document.getElementById('ticket-status');
+        const ticketRefresh = document.getElementById('ticket-refresh');
+        let ticketRequest = 0;
+        let ticketRows = [];
+
+        function renderTickets() {
+          const query = ticketSearch.value.trim().toLowerCase();
+          const shown = ticketRows.filter(ticket => ticket.search.includes(query));
+          ticketList.replaceChildren();
+          ticketStatus.textContent = shown.length ? '' : query ? 'No matching tickets.' : 'No ticket history yet.';
+          for (const ticket of shown) {
+            const article = document.createElement('article');
+            article.className = 'ticket-row';
+            const number = document.createElement('a');
+            number.className = 'ticket-number';
+            number.textContent = ticket.key.split('/')[1];
+            number.href = ticket.url;
+            number.target = '_blank';
+            number.rel = 'noopener';
+            const info = document.createElement('div');
+            const title = document.createElement('h3');
+            title.textContent = ticket.title;
+            const badges = document.createElement('div');
+            badges.className = 'ticket-badges';
+            for (const badge of ticket.badges) {
+              const chip = document.createElement('span');
+              chip.dataset.field = badge.field;
+              chip.title = badge.field === 'thinking' ? 'Thinking level' : badge.field;
+              chip.textContent = badge.value;
+              badges.append(chip);
+            }
+            info.append(title, badges);
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = ticket.entries.length + (ticket.entries.length === 1 ? ' entry' : ' entries');
+            details.append(summary);
+            for (const entry of ticket.entries) {
+              const link = document.createElement('a');
+              link.href = entry.url;
+              link.textContent = entry.title;
+              link.target = '_blank';
+              link.rel = 'noopener';
+              details.append(link);
+            }
+            info.append(details);
+            article.append(number, info);
+            ticketList.append(article);
+          }
+        }
+
+        async function loadTickets() {
+          if (ticketRefresh.disabled) return;
+          const request = ++ticketRequest;
+          ticketRefresh.disabled = true;
+          ticketStatus.textContent = 'Loading ticket history…';
+          try {
+            const [response, { attachHistory }] = await Promise.all([
+              fetch('/account/widget/pins.php?view=tickets', { cache: 'no-store', credentials: 'same-origin' }),
+              import('/feed/assets/attribution.js')
+            ]);
+            if (!response.ok) throw new Error('Ticket history unavailable');
+            const { events, titles } = await response.json();
+            if (request !== ticketRequest) return;
+            const tickets = new Map();
+            for (const event of attachHistory(events)) {
+              const key = event.ticket;
+              if (event.source !== 'github' && event.history?.key !== key) continue;
+              if (!tickets.has(key)) {
+                tickets.set(key, {
+                  key, url: event.url.split(/[?#]/)[0],
+                  title: titles[key] || event.title,
+                  badges: [{ field: 'source', value: 'GitHub' }, ...(event.history?.badges || [])],
+                  entries: []
+                });
+              }
+              tickets.get(key).entries.push(event);
+            }
+            ticketRows = [...tickets.values()];
+            for (const row of ticketRows) {
+              row.search = [row.key, row.title, ...row.badges.map(b => b.value), ...row.entries.map(e => e.title)].join(' ').toLowerCase();
+            }
+            document.getElementById('tickets-total').textContent = ticketRows.length;
+            renderTickets();
+          } catch {
+            if (request === ticketRequest) {
+              ticketRows = [];
+              ticketList.replaceChildren();
+              ticketStatus.textContent = 'Could not load ticket history. Refresh to try again.';
+            }
+          } finally {
+            if (request === ticketRequest) ticketRefresh.disabled = false;
+          }
+        }
+        ticketRefresh.onclick = loadTickets;
+        ticketSearch.oninput = renderTickets;
+
+        const tabs = [
+          ['fonts', tabFonts, viewFonts], ['dates', tabDates, viewDates],
+          ['seasons', tabSeasons, viewSeasons], ['singles', tabSingles, viewSingles],
+          ['pinned', document.getElementById('tab-pinned'), document.getElementById('view-pinned')],
+          ['tickets', document.getElementById('tab-tickets'), document.getElementById('view-tickets')]
+        ];
+        for (const [name, tab] of tabs) {
+          tab.addEventListener('click', () => {
+            activeTab = name;
+            for (const [key, button, view] of tabs) {
+              button.classList.toggle('is-active', key === name);
+              view.hidden = key !== name;
+            }
+            if (name === 'seasons') renderSeasons();
+            if (name === 'singles') renderSingles();
+            if (name === 'pinned') loadPins();
+            if (name === 'tickets') loadTickets();
+            const hash = name === 'pinned' || name === 'tickets' ? '#' + name : '';
+            if (hash || ['#pinned', '#tickets'].includes(location.hash)) {
+              window.history.replaceState(null, '', location.pathname + location.search + hash);
+            }
+          });
+        }
 
         const FULL_MONTH_NAMES = [
           '', 'January', 'February', 'March', 'April', 'May', 'June',
           'July', 'August', 'September', 'October', 'November', 'December'
         ];
 
-        function getHolidayRelativeStatus(startMonth, startDay) {
+        function getHolidayRelativeStatus(startMonth, startDay, itemYear = null) {
           const now = new Date();
           const currentYear = now.getFullYear();
           const todayMidnight = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
+          const years = itemYear ? [Number(itemYear)] : [currentYear - 1, currentYear, currentYear + 1];
 
-          for (const year of [currentYear - 1, currentYear, currentYear + 1]) {
+          for (const year of years) {
             const holidayMidnight = new Date(year, Number(startMonth) - 1, Number(startDay)).getTime();
             const diffDays = Math.round((holidayMidnight - todayMidnight) / 86400000);
 
@@ -2841,16 +3252,57 @@
           return null;
         }
 
-        function isItemInSeason(startMonth, startDay, endMonth, endDay, category = '') {
-          if (String(category).toLowerCase() === 'holiday' && Number(startMonth) === Number(endMonth) && Number(startDay) === Number(endDay)) {
-            return getHolidayRelativeStatus(startMonth, startDay) === 'today';
+        function getEclipseRelativeStatus(startMonth, startDay, itemYear = null) {
+          const now = new Date();
+          const currentYear = now.getFullYear();
+          const todayMidnight = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
+          const years = itemYear ? [Number(itemYear)] : [currentYear - 1, currentYear, currentYear + 1];
+
+          for (const year of years) {
+            const eclipseMidnight = new Date(year, Number(startMonth) - 1, Number(startDay)).getTime();
+            const diffDays = Math.round((eclipseMidnight - todayMidnight) / 86400000);
+
+            if (diffDays === 0) {
+              return 'today';
+            }
+            if (diffDays === 1) {
+              return 'tomorrow';
+            }
+            if (diffDays === 2) {
+              return 'in-2-days';
+            }
+            if (diffDays === 3) {
+              return 'in-3-days';
+            }
+          }
+
+          return null;
+        }
+
+        function isItemInSeason(startMonth, startDay, endMonth, endDay, category = '', itemYear = null, itemEndYear = null) {
+          const cat = String(category).toLowerCase();
+          if (cat === 'eclipse') {
+            return getEclipseRelativeStatus(startMonth, startDay, itemYear) === 'today';
+          }
+          if (cat === 'holiday' && Number(startMonth) === Number(endMonth) && Number(startDay) === Number(endDay) && (!itemYear || !itemEndYear || Number(itemYear) === Number(itemEndYear))) {
+            return getHolidayRelativeStatus(startMonth, startDay, itemYear) === 'today';
           }
           const now = new Date();
+          const start = Number(startMonth) * 100 + Number(startDay);
+          const end = Number(endMonth) * 100 + Number(endDay);
+
+          if (itemYear || itemEndYear) {
+            const startYear = Number(itemYear || now.getFullYear());
+            const endYear = Number(itemEndYear || (start <= end ? startYear : startYear + 1));
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const startMidnight = new Date(startYear, Number(startMonth) - 1, Number(startDay)).getTime();
+            const endMidnight = new Date(endYear, Number(endMonth) - 1, Number(endDay)).getTime();
+            return todayMidnight >= startMidnight && todayMidnight <= endMidnight;
+          }
+
           const curMonth = now.getMonth() + 1;
           const curDay = now.getDate();
           const current = curMonth * 100 + curDay;
-          const start = Number(startMonth) * 100 + Number(startDay);
-          const end = Number(endMonth) * 100 + Number(endDay);
 
           if (start <= end) {
             return current >= start && current <= end;
@@ -2859,17 +3311,19 @@
           return current >= start || current <= end;
         }
 
-        function isItemEndingSoon(startMonth, startDay, endMonth, endDay, id = '', daysThreshold = 14) {
-          if (!isItemInSeason(startMonth, startDay, endMonth, endDay)) {
+        function isItemEndingSoon(startMonth, startDay, endMonth, endDay, id = '', daysThreshold = 14, category = '', itemYear = null, itemEndYear = null) {
+          if (!isItemInSeason(startMonth, startDay, endMonth, endDay, category, itemYear, itemEndYear)) {
             return false;
           }
 
           // Tournaments 2-3 weeks long (tennis, sumo, etc.) do not show Ending Soon
           const startVal = Number(startMonth) * 100 + Number(startDay);
           const endVal = Number(endMonth) * 100 + Number(endDay);
-          const durationDays = startVal <= endVal
-            ? Math.round((new Date(2026, Number(endMonth) - 1, Number(endDay)).getTime() - new Date(2026, Number(startMonth) - 1, Number(startDay)).getTime()) / 86400000)
-            : Math.round((new Date(2027, Number(endMonth) - 1, Number(endDay)).getTime() - new Date(2026, Number(startMonth) - 1, Number(startDay)).getTime()) / 86400000);
+          const durStartYear = Number(itemYear || 2026);
+          const durEndYear = Number(itemEndYear || (startVal <= endVal ? durStartYear : durStartYear + 1));
+          const durationDays = Math.round(
+            (new Date(durEndYear, Number(endMonth) - 1, Number(endDay)).getTime() - new Date(durStartYear, Number(startMonth) - 1, Number(startDay)).getTime()) / 86400000
+          );
 
           if (String(id).startsWith('tennis-') || durationDays <= 25) {
             return false;
@@ -2880,8 +3334,10 @@
           const todayStart = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
           const currentVal = (now.getMonth() + 1) * 100 + now.getDate();
 
-          let endYear = currentYear;
-          if (startVal > endVal && currentVal >= startVal) {
+          let endYear = itemEndYear
+            ? Number(itemEndYear)
+            : (itemYear ? (startVal <= endVal ? Number(itemYear) : Number(itemYear) + 1) : currentYear);
+          if (!itemYear && !itemEndYear && startVal > endVal && currentVal >= startVal) {
             endYear = currentYear + 1;
           }
 
@@ -2891,8 +3347,58 @@
           return diffDays >= 0 && diffDays <= daysThreshold;
         }
 
-        function isItemComingSoon(startMonth, startDay, endMonth, endDay, daysThreshold = 7) {
-          if (isItemInSeason(startMonth, startDay, endMonth, endDay)) {
+        function getEffectiveLeadInDays(item) {
+          if (item.lead_in_days !== null && item.lead_in_days !== undefined && Number(item.lead_in_days) > 0) {
+            return Number(item.lead_in_days);
+          }
+          const cat = String(item.category).toLowerCase();
+          if (cat === 'eclipse') return 3;
+          const isSingleDayHoliday = cat === 'holiday' && Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day) && (!item.year || !item.end_year || Number(item.year) === Number(item.end_year));
+          if (isSingleDayHoliday) return 1;
+          if (cat === 'fruit' || cat === 'vegetable' || cat === 'sport') return 7;
+          return 0;
+        }
+
+        function getDaysUntilSeasonStart(item) {
+          const now = new Date();
+          const currentYear = now.getFullYear();
+          const todayMidnight = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
+          if (item.year) {
+            const startMidnight = new Date(Number(item.year), Number(item.start_month) - 1, Number(item.start_day)).getTime();
+            return Math.round((startMidnight - todayMidnight) / 86400000);
+          }
+          const startVal = Number(item.start_month) * 100 + Number(item.start_day);
+          const currentVal = (now.getMonth() + 1) * 100 + now.getDate();
+          const startYear = currentVal > startVal ? currentYear + 1 : currentYear;
+          const startMidnight = new Date(startYear, Number(item.start_month) - 1, Number(item.start_day)).getTime();
+          return Math.round((startMidnight - todayMidnight) / 86400000);
+        }
+
+        function getItemLeadInLabel(item) {
+          if (isItemInSeason(item.start_month, item.start_day, item.end_month, item.end_day, item.category, item.year, item.end_year)) {
+            return null;
+          }
+          const leadInDays = getEffectiveLeadInDays(item);
+          if (leadInDays <= 0) return null;
+          const diffDays = getDaysUntilSeasonStart(item);
+          if (diffDays === null || diffDays <= 0 || diffDays > leadInDays) return null;
+
+          const cat = String(item.category).toLowerCase();
+          const isSingleDayHoliday = cat === 'holiday' && Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day) && (!item.year || !item.end_year || Number(item.year) === Number(item.end_year));
+          if (cat === 'eclipse' || leadInDays <= 3) {
+            if (diffDays === 1) return 'Tomorrow';
+            if (diffDays === 2) return 'In 2 Days';
+            if (diffDays === 3) return 'In 3 Days';
+            return 'Coming Soon';
+          }
+          if (isSingleDayHoliday && diffDays === 1) {
+            return 'Tomorrow';
+          }
+          return 'Coming Soon';
+        }
+
+        function isItemComingSoon(startMonth, startDay, endMonth, endDay, daysThreshold = 7, category = '', itemYear = null, itemEndYear = null) {
+          if (isItemInSeason(startMonth, startDay, endMonth, endDay, category, itemYear, itemEndYear)) {
             return false;
           }
 
@@ -2903,8 +3409,8 @@
           const startVal = Number(startMonth) * 100 + Number(startDay);
           const currentVal = (now.getMonth() + 1) * 100 + now.getDate();
 
-          let startYear = currentYear;
-          if (currentVal > startVal) {
+          let startYear = itemYear ? Number(itemYear) : currentYear;
+          if (!itemYear && currentVal > startVal) {
             startYear = currentYear + 1;
           }
 
@@ -2931,7 +3437,7 @@
           return year ? `${monthName} ${day}, ${year}` : `${monthName} ${day}`;
         }
 
-        function getSportSeasonYears(startMonth, startDay, endMonth, endDay) {
+        function getSportSeasonYears(startMonth, startDay, endMonth, endDay, itemYear = null, itemEndYear = null) {
           const now = new Date();
           const currentYear = now.getFullYear();
           const currentVal = (now.getMonth() + 1) * 100 + now.getDate();
@@ -2940,7 +3446,10 @@
           const rollsOver = startVal > endVal;
 
           let currentStartYear, currentEndYear;
-          if (rollsOver) {
+          if (itemYear || itemEndYear) {
+            currentStartYear = Number(itemYear || currentYear);
+            currentEndYear = Number(itemEndYear || (rollsOver ? currentStartYear + 1 : currentStartYear));
+          } else if (rollsOver) {
             if (currentVal <= endVal) {
               currentStartYear = currentYear - 1;
               currentEndYear = currentYear;
@@ -2961,17 +3470,33 @@
           };
         }
 
-        function formatSeasonRange(category, startMonth, startDay, endMonth, endDay) {
+        function formatSeasonRange(category, startMonth, startDay, endMonth, endDay, itemYear = null, itemEndYear = null) {
           const cat = String(category).toLowerCase();
-          if (cat === 'sport' || cat === 'holiday' || cat === 'civic' || cat === 'zodiac' || cat === 'moon' || cat === 'other') {
+          const hasExplicitYears = Boolean(itemYear || itemEndYear);
+          if (cat === 'sport' || cat === 'holiday' || cat === 'civic' || cat === 'zodiac' || cat === 'moon' || cat === 'eclipse' || cat === 'other' || hasExplicitYears) {
             if (cat === 'sport') {
-              const { currentStartYear, currentEndYear } = getSportSeasonYears(startMonth, startDay, endMonth, endDay);
+              const { currentStartYear, currentEndYear } = getSportSeasonYears(startMonth, startDay, endMonth, endDay, itemYear, itemEndYear);
               const startStr = formatActualDate(startMonth, startDay, currentStartYear);
               const endStr = formatActualDate(endMonth, endDay, currentEndYear);
               return `${startStr} – ${endStr}`;
             }
-            if (startMonth === endMonth && startDay === endDay) {
-              return formatActualDate(startMonth, startDay);
+
+            const startVal = Number(startMonth) * 100 + Number(startDay);
+            const endVal = Number(endMonth) * 100 + Number(endDay);
+            const resolvedStartYear = itemYear ? Number(itemYear) : null;
+            const resolvedEndYear = itemEndYear
+              ? Number(itemEndYear)
+              : (resolvedStartYear ? (startVal <= endVal ? resolvedStartYear : resolvedStartYear + 1) : null);
+
+            if (Number(startMonth) === Number(endMonth) && Number(startDay) === Number(endDay) && resolvedStartYear === resolvedEndYear) {
+              return formatActualDate(startMonth, startDay, resolvedStartYear);
+            }
+            if (hasExplicitYears) {
+              const sy = resolvedStartYear || new Date().getFullYear();
+              const ey = resolvedEndYear || (startVal <= endVal ? sy : sy + 1);
+              const startStr = formatActualDate(startMonth, startDay, sy);
+              const endStr = formatActualDate(endMonth, endDay, ey);
+              return `${startStr} – ${endStr}`;
             }
             const startStr = formatActualDate(startMonth, startDay);
             const endStr = formatActualDate(endMonth, endDay);
@@ -3010,18 +3535,24 @@
           // 2. In Season Now filter (independent toggle)
           if (seasonOnlyInSeason) {
             list = list.filter(item => {
-              const isSingleDayHoliday = String(item.category).toLowerCase() === 'holiday' && Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day);
-              if (isSingleDayHoliday) {
-                return getHolidayRelativeStatus(item.start_month, item.start_day) !== null;
+              const cat = String(item.category).toLowerCase();
+              const isSingleDayHoliday = cat === 'holiday' && Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day) && (!item.year || !item.end_year || Number(item.year) === Number(item.end_year));
+              if (isSingleDayHoliday && getHolidayRelativeStatus(item.start_month, item.start_day, item.year) !== null) {
+                return true;
               }
-              return isItemInSeason(item.start_month, item.start_day, item.end_month, item.end_day, item.category);
+              return isItemInSeason(item.start_month, item.start_day, item.end_month, item.end_day, item.category, item.year, item.end_year) || getItemLeadInLabel(item) !== null;
             });
           }
 
           // 3. Search query
           if (seasonSearchQuery) {
             const q = seasonSearchQuery.toLowerCase();
-            list = list.filter(item => item.name.toLowerCase().includes(q) || String(item.category).toLowerCase().includes(q));
+            list = list.filter(item =>
+              item.name.toLowerCase().includes(q) ||
+              String(item.category).toLowerCase().includes(q) ||
+              (item.year && String(item.year).includes(q)) ||
+              (item.end_year && String(item.end_year).includes(q))
+            );
           }
 
           // 4. Sorting
@@ -3030,13 +3561,26 @@
           } else if (seasonSortMode === 'date' || seasonSortMode === 'season_asc' || seasonSortMode === 'calendar') {
             // Sort chronologically starting with current date
             const now = new Date();
+            const currentYear = now.getFullYear();
+            const todayMidnight = new Date(currentYear, now.getMonth(), now.getDate()).getTime();
             const curVal = (now.getMonth() + 1) * 100 + now.getDate();
+            const getSortKey = (item) => {
+              const sm = Number(item.start_month);
+              const sd = Number(item.start_day);
+              if (item.year) {
+                const ms = new Date(Number(item.year), sm - 1, sd).getTime();
+                return { isPast: ms < todayMidnight ? 1 : 0, ms };
+              }
+              const startVal = sm * 100 + sd;
+              const targetYear = startVal >= curVal ? currentYear : currentYear + 1;
+              return { isPast: 0, ms: new Date(targetYear, sm - 1, sd).getTime() };
+            };
             list.sort((a, b) => {
-              const aVal = Number(a.start_month) * 100 + Number(a.start_day);
-              const bVal = Number(b.start_month) * 100 + Number(b.start_day);
-              const aDist = (aVal - curVal + 1200) % 1200;
-              const bDist = (bVal - curVal + 1200) % 1200;
-              return aDist - bDist;
+              const ak = getSortKey(a);
+              const bk = getSortKey(b);
+              if (ak.isPast !== bk.isPast) return ak.isPast - bk.isPast;
+              if (ak.ms !== bk.ms) return ak.ms - bk.ms;
+              return (a.name || '').localeCompare(b.name || '');
             });
           } else {
             // Default alpha_asc (A–Z)
@@ -3047,25 +3591,27 @@
           seasonsEmpty.hidden = list.length > 0;
 
           list.forEach(item => {
-            const isSingleDayHoliday = String(item.category).toLowerCase() === 'holiday' && Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day);
-            const holidayStatus = isSingleDayHoliday ? getHolidayRelativeStatus(item.start_month, item.start_day) : null;
-            const inSeason = isItemInSeason(item.start_month, item.start_day, item.end_month, item.end_day, item.category);
-            const isOther = ['holiday', 'civic', 'zodiac', 'moon', 'other'].includes(String(item.category).toLowerCase()) || item.id === 'fiscal-year-start' || item.id === 'fiscal-year-end';
-            const endingSoon = !isOther && inSeason && isItemEndingSoon(item.start_month, item.start_day, item.end_month, item.end_day, item.id);
-            const comingSoon = !isOther && !inSeason && isItemComingSoon(item.start_month, item.start_day, item.end_month, item.end_day);
-            const rangeStr = formatSeasonRange(item.category, item.start_month, item.start_day, item.end_month, item.end_day);
-            const catClass = `badge-category--${String(item.category).toLowerCase()}`;
-            const createdStr = item.created_at ? `<span style="margin-left: 0.75rem; color: var(--muted); font-size: 0.78rem;">Added: ${formatDate(item.created_at.slice(0, 10))}</span>` : '';
+            const cat = String(item.category).toLowerCase();
+            const isEclipse = cat === 'eclipse';
+            const isSingleDayHoliday = cat === 'holiday' && Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day) && (!item.year || !item.end_year || Number(item.year) === Number(item.end_year));
+            const holidayStatus = isSingleDayHoliday ? getHolidayRelativeStatus(item.start_month, item.start_day, item.year) : null;
+            const inSeason = isItemInSeason(item.start_month, item.start_day, item.end_month, item.end_day, item.category, item.year, item.end_year);
+            const leadInLabel = getItemLeadInLabel(item);
+            const isOther = ['holiday', 'civic', 'zodiac', 'moon', 'eclipse', 'other'].includes(cat) || item.id === 'fiscal-year-start' || item.id === 'fiscal-year-end';
+            const endingSoon = !isOther && inSeason && isItemEndingSoon(item.start_month, item.start_day, item.end_month, item.end_day, item.id, 14, item.category, item.year, item.end_year);
+            const rangeStr = formatSeasonRange(item.category, item.start_month, item.start_day, item.end_month, item.end_day, item.year, item.end_year);
+            const catClass = `badge-category--${cat}`;
 
             let statusBadge = inSeason ? '<span class="badge-in-season">In Season Now</span>' : '<span class="badge-off-season">Off Season</span>';
-            if (holidayStatus === 'tomorrow') {
-              statusBadge = '<span class="badge-coming-soon">Tomorrow</span>';
+            if ((isEclipse || isSingleDayHoliday) && inSeason) {
+              statusBadge = '<span class="badge-in-season">Today</span>';
             } else if (holidayStatus === 'yesterday') {
               statusBadge = '<span class="badge-ending-soon">Yesterday</span>';
-            } else if (holidayStatus === 'today') {
-              statusBadge = '<span class="badge-in-season">Today</span>';
+            } else if (leadInLabel && (isEclipse || isSingleDayHoliday)) {
+              statusBadge = `<span class="badge-coming-soon">${escapeHtml(leadInLabel)}</span>`;
             }
 
+            const isSingleDay = Number(item.start_month) === Number(item.end_month) && Number(item.start_day) === Number(item.end_day) && (!item.year || !item.end_year || Number(item.year) === Number(item.end_year));
             const row = document.createElement('div');
             row.className = 'date-item';
             row.innerHTML = `
@@ -3075,11 +3621,10 @@
                   <span class="badge-category ${catClass}">${escapeHtml(item.category)}</span>
                   ${statusBadge}
                   ${endingSoon ? '<span class="badge-ending-soon">Ending Soon</span>' : ''}
-                  ${comingSoon ? '<span class="badge-coming-soon">Coming Soon</span>' : ''}
-                  ${createdStr}
+                  ${leadInLabel && !isEclipse && !isSingleDayHoliday ? `<span class="badge-coming-soon">${escapeHtml(leadInLabel)}</span>` : ''}
                 </div>
                 <div class="date-meta" style="margin-top: 0.25rem;">
-                  <strong>${isSingleDayHoliday ? 'Active Date:' : 'Active Dates:'}</strong> ${escapeHtml(rangeStr)}
+                  <strong>${isSingleDay ? 'Active Date:' : 'Active Dates:'}</strong> ${escapeHtml(rangeStr)}
                 </div>
               </div>
               <div class="date-actions">
@@ -3095,11 +3640,123 @@
           });
         }
 
-        function getDaysInMonth(month) {
+        function getDaysInMonth(month, year = null) {
           const m = Number(month);
           if ([4, 6, 9, 11].includes(m)) return 30;
-          if (m === 2) return 29; // covers leap years as well
+          if (m === 2) {
+            if (year) {
+              const y = Number(year);
+              return (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 29 : 28;
+            }
+            return 29; // covers leap years as well when recurring
+          }
           return 31;
+        }
+
+        function isSeasonRecurringChecked() {
+          const recurringEl = document.getElementById('season-recurring');
+          return recurringEl ? recurringEl.checked : true;
+        }
+
+        function getSelectedSeasonYear(prefix) {
+          if (isSeasonRecurringChecked()) return null;
+          const yearEl = document.getElementById(`season-${prefix}-year`);
+          if (!yearEl || !yearEl.value) return null;
+          const y = Number(yearEl.value);
+          return Number.isInteger(y) ? y : null;
+        }
+
+        function populateSeasonYearSelects(startYear = null, endYear = null) {
+          const currentYear = new Date().getFullYear();
+          const defaultStart = startYear && Number.isInteger(Number(startYear)) ? Number(startYear) : currentYear;
+          const defaultEnd = endYear && Number.isInteger(Number(endYear)) ? Number(endYear) : defaultStart;
+
+          const years = new Set();
+          for (let y = currentYear - 2; y <= currentYear + 10; y += 1) {
+            years.add(y);
+          }
+          years.add(defaultStart);
+          years.add(defaultEnd);
+          const sortedYears = Array.from(years).sort((a, b) => a - b);
+          const optionsHtml = sortedYears.map(y => `<option value="${y}">${y}</option>`).join('');
+
+          const startYearEl = document.getElementById('season-start-year');
+          const endYearEl = document.getElementById('season-end-year');
+          if (startYearEl) {
+            startYearEl.innerHTML = optionsHtml;
+            startYearEl.value = String(defaultStart);
+          }
+          if (endYearEl) {
+            endYearEl.innerHTML = optionsHtml;
+            endYearEl.value = String(defaultEnd);
+          }
+        }
+
+        function updateSeasonLiveDatePreview() {
+          const previewBox = document.getElementById('season-live-dates');
+          const previewText = document.getElementById('season-live-dates-text');
+          const nextYearPill = document.getElementById('season-next-year-pill');
+          if (!previewBox || !previewText || !nextYearPill) return;
+
+          const category = document.getElementById('season-category')?.value || 'fruit';
+          const isRecurring = isSeasonRecurringChecked();
+          const startMonth = Number(document.getElementById('season-start-month')?.value || 1);
+          const startDay = Number(document.getElementById('season-start-day')?.value || 1);
+          const endMonth = Number(document.getElementById('season-end-month')?.value || 12);
+          const endDay = Number(document.getElementById('season-end-day')?.value || 31);
+          const startYear = isRecurring ? null : getSelectedSeasonYear('start');
+          const endYear = isRecurring ? null : getSelectedSeasonYear('end');
+
+          const startVal = startMonth * 100 + startDay;
+          const endVal = endMonth * 100 + endDay;
+
+          if (!isRecurring && startYear && endYear) {
+            const startMs = new Date(startYear, startMonth - 1, startDay).getTime();
+            const endMs = new Date(endYear, endMonth - 1, endDay).getTime();
+            if (endMs < startMs) {
+              previewBox.classList.add('is-warning');
+              previewText.textContent = `${formatActualDate(startMonth, startDay, startYear)} – ${formatActualDate(endMonth, endDay, endYear)} (End before start)`;
+              nextYearPill.hidden = true;
+              return;
+            }
+          }
+
+          previewBox.classList.remove('is-warning');
+          previewText.textContent = formatSeasonRange(category, startMonth, startDay, endMonth, endDay, startYear, endYear);
+          nextYearPill.hidden = !(isRecurring && startVal > endVal);
+        }
+
+        function syncSeasonRecurringUI(wasJustUnchecked = false) {
+          const isRecurring = isSeasonRecurringChecked();
+          const startYearGroup = document.getElementById('season-start-year-group');
+          const endYearGroup = document.getElementById('season-end-year-group');
+
+          if (startYearGroup) startYearGroup.hidden = isRecurring;
+          if (endYearGroup) endYearGroup.hidden = isRecurring;
+
+          if (!isRecurring && wasJustUnchecked) {
+            const startMonth = Number(document.getElementById('season-start-month')?.value || 1);
+            const startDay = Number(document.getElementById('season-start-day')?.value || 1);
+            const endMonth = Number(document.getElementById('season-end-month')?.value || 12);
+            const endDay = Number(document.getElementById('season-end-day')?.value || 31);
+            const startYearEl = document.getElementById('season-start-year');
+            const endYearEl = document.getElementById('season-end-year');
+            const startVal = startMonth * 100 + startDay;
+            const endVal = endMonth * 100 + endDay;
+
+            if (startYearEl && endYearEl) {
+              const sYear = Number(startYearEl.value) || new Date().getFullYear();
+              if (startVal > endVal) {
+                populateSeasonYearSelects(sYear, sYear + 1);
+              } else {
+                populateSeasonYearSelects(sYear, Number(endYearEl.value) >= sYear ? Number(endYearEl.value) : sYear);
+              }
+            }
+          }
+
+          updateSeasonDayPicker('start');
+          updateSeasonDayPicker('end');
+          updateSeasonLiveDatePreview();
         }
 
         function getOrdinal(n) {
@@ -3122,7 +3779,8 @@
           if (!monthEl || !dayEl) return;
 
           const month = Number(monthEl.value) || 1;
-          const maxDays = getDaysInMonth(month);
+          const effectiveYear = getSelectedSeasonYear(prefix);
+          const maxDays = getDaysInMonth(month, effectiveYear);
 
           dayEl.max = String(maxDays);
           if (limitText) {
@@ -3175,6 +3833,42 @@
         }
 
         function initSeasonDayPickers() {
+          populateSeasonYearSelects();
+          const categoryEl = document.getElementById('season-category');
+          const recurringEl = document.getElementById('season-recurring');
+          const startYearEl = document.getElementById('season-start-year');
+          const endYearEl = document.getElementById('season-end-year');
+
+          if (categoryEl) {
+            categoryEl.addEventListener('change', updateSeasonLiveDatePreview);
+          }
+
+          if (recurringEl) {
+            recurringEl.addEventListener('change', () => {
+              syncSeasonRecurringUI(!recurringEl.checked);
+            });
+          }
+
+          if (startYearEl) {
+            startYearEl.addEventListener('change', () => {
+              const sYear = Number(startYearEl.value);
+              const eYear = Number(endYearEl?.value || sYear);
+              if (endYearEl && eYear < sYear) {
+                endYearEl.value = String(sYear);
+                updateSeasonDayPicker('end');
+              }
+              updateSeasonDayPicker('start');
+              updateSeasonLiveDatePreview();
+            });
+          }
+
+          if (endYearEl) {
+            endYearEl.addEventListener('change', () => {
+              updateSeasonDayPicker('end');
+              updateSeasonLiveDatePreview();
+            });
+          }
+
           ['start', 'end'].forEach(prefix => {
             const monthEl = document.getElementById(`season-${prefix}-month`);
             const dayEl = document.getElementById(`season-${prefix}-day`);
@@ -3183,6 +3877,7 @@
             if (monthEl) {
               monthEl.addEventListener('change', () => {
                 updateSeasonDayPicker(prefix);
+                updateSeasonLiveDatePreview();
               });
             }
 
@@ -3190,6 +3885,7 @@
               btn.addEventListener('click', () => {
                 const preset = btn.getAttribute('data-preset');
                 updateSeasonDayPicker(prefix, preset);
+                updateSeasonLiveDatePreview();
                 if (preset === 'specific') {
                   const input = document.getElementById(`season-${prefix}-day`);
                   if (input) {
@@ -3203,7 +3899,8 @@
             if (dayEl) {
               dayEl.addEventListener('input', () => {
                 const month = Number(document.getElementById(`season-${prefix}-month`).value) || 1;
-                const maxDays = getDaysInMonth(month);
+                const effectiveYear = getSelectedSeasonYear(prefix);
+                const maxDays = getDaysInMonth(month, effectiveYear);
                 let val = Number(dayEl.value);
                 if (val > maxDays) {
                   dayEl.value = String(maxDays);
@@ -3216,21 +3913,49 @@
                 if (specSub && val) {
                   specSub.textContent = getOrdinal(val);
                 }
+                updateSeasonLiveDatePreview();
               });
             }
           });
         }
         initSeasonDayPickers();
 
+        function populateSeasonLeadInSelect(selectedLeadIn = null) {
+          const leadInEl = document.getElementById('season-lead-in');
+          if (!leadInEl) return;
+          const baseOptions = [
+            { value: '', label: 'Default' },
+            { value: '3', label: '3 Days' },
+            { value: '7', label: '7 Days' },
+            { value: '14', label: '2 Weeks' }
+          ];
+          const valStr = selectedLeadIn !== null && selectedLeadIn !== undefined && selectedLeadIn !== '' ? String(Number(selectedLeadIn)) : '';
+          if (valStr && !baseOptions.some(opt => opt.value === valStr)) {
+            baseOptions.push({ value: valStr, label: `${valStr} Days` });
+          }
+          leadInEl.innerHTML = baseOptions.map(opt => `<option value="${opt.value}">${opt.label}</option>`).join('');
+          leadInEl.value = valStr;
+        }
+
         function openAddSeasonModal() {
           seasonModalTitle.textContent = 'Add Season Item';
           document.getElementById('season-id').value = '';
           document.getElementById('season-name').value = '';
           document.getElementById('season-category').value = 'fruit';
+          populateSeasonLeadInSelect(null);
+          const addedMetaEl = document.getElementById('season-added-meta');
+          if (addedMetaEl) {
+            addedMetaEl.textContent = '';
+            addedMetaEl.hidden = true;
+          }
+          document.getElementById('season-recurring').checked = true;
+          populateSeasonYearSelects();
           document.getElementById('season-start-month').value = '1';
           document.getElementById('season-end-month').value = '12';
+          syncSeasonRecurringUI(false);
           updateSeasonDayPicker('start', 'specific', 1);
           updateSeasonDayPicker('end', 'end', 31);
+          updateSeasonLiveDatePreview();
           seasonModal.hidden = false;
         }
 
@@ -3239,25 +3964,50 @@
           document.getElementById('season-id').value = item.id || '';
           document.getElementById('season-name').value = item.name || '';
           document.getElementById('season-category').value = item.category || 'fruit';
+          populateSeasonLeadInSelect(item.lead_in_days);
+          const addedMetaEl = document.getElementById('season-added-meta');
+          if (addedMetaEl) {
+            if (item.created_at) {
+              addedMetaEl.textContent = `Added: ${formatDate(String(item.created_at).slice(0, 10))}`;
+              addedMetaEl.hidden = false;
+            } else {
+              addedMetaEl.textContent = '';
+              addedMetaEl.hidden = true;
+            }
+          }
 
           const sMonth = Number(item.start_month) || 1;
           const sDay = Number(item.start_day) || 1;
-          const sMax = getDaysInMonth(sMonth);
+          const eMonth = Number(item.end_month) || 12;
+          const eDay = Number(item.end_day) || 31;
+          const startVal = sMonth * 100 + sDay;
+          const endVal = eMonth * 100 + eDay;
+
+          const hasYears = Boolean(item.year || item.end_year);
+          const itemStartYear = item.year ? Number(item.year) : (item.end_year ? Number(item.end_year) : null);
+          const itemEndYear = item.end_year
+            ? Number(item.end_year)
+            : (itemStartYear ? (startVal <= endVal ? itemStartYear : itemStartYear + 1) : null);
+
+          document.getElementById('season-recurring').checked = !hasYears;
+          populateSeasonYearSelects(itemStartYear, itemEndYear);
+          syncSeasonRecurringUI(false);
+
+          const sMax = getDaysInMonth(sMonth, hasYears ? itemStartYear : null);
           document.getElementById('season-start-month').value = String(sMonth);
           let sPreset = 'specific';
           if (sDay === 15) sPreset = 'mid';
           else if (sDay === sMax) sPreset = 'end';
           updateSeasonDayPicker('start', sPreset, sDay);
 
-          const eMonth = Number(item.end_month) || 12;
-          const eDay = Number(item.end_day) || 31;
-          const eMax = getDaysInMonth(eMonth);
+          const eMax = getDaysInMonth(eMonth, hasYears ? itemEndYear : null);
           document.getElementById('season-end-month').value = String(eMonth);
           let ePreset = 'specific';
           if (eDay === 15) ePreset = 'mid';
           else if (eDay === eMax) ePreset = 'end';
           updateSeasonDayPicker('end', ePreset, eDay);
 
+          updateSeasonLiveDatePreview();
           seasonModal.hidden = false;
         }
 
@@ -3281,6 +4031,11 @@
           const id = document.getElementById('season-id').value;
           const name = document.getElementById('season-name').value.trim();
           const category = document.getElementById('season-category').value;
+          const leadInRaw = document.getElementById('season-lead-in')?.value;
+          const lead_in_days = leadInRaw ? Number(leadInRaw) : null;
+          const isRecurring = isSeasonRecurringChecked();
+          const year = isRecurring ? null : getSelectedSeasonYear('start');
+          const end_year = isRecurring ? null : getSelectedSeasonYear('end');
           const start_month = Number(document.getElementById('season-start-month').value);
           const start_day = Number(document.getElementById('season-start-day').value);
           const end_month = Number(document.getElementById('season-end-month').value);
@@ -3288,8 +4043,8 @@
 
           if (!name) return;
 
-          const maxStart = getDaysInMonth(start_month);
-          const maxEnd = getDaysInMonth(end_month);
+          const maxStart = getDaysInMonth(start_month, year);
+          const maxEnd = getDaysInMonth(end_month, end_year);
           if (!start_day || start_day < 1 || start_day > maxStart) {
             alert(`Start day must be between 1 and ${maxStart} for the selected month.`);
             return;
@@ -3298,6 +4053,14 @@
             alert(`End day must be between 1 and ${maxEnd} for the selected month.`);
             return;
           }
+          if (!isRecurring && year && end_year) {
+            const startMs = new Date(year, start_month - 1, start_day).getTime();
+            const endMs = new Date(end_year, end_month - 1, end_day).getTime();
+            if (endMs < startMs) {
+              alert('End Date cannot be earlier than Start Date when specific years are selected.');
+              return;
+            }
+          }
 
           const isEdit = Boolean(id);
           const url = isEdit ? `${WIDGET_API_BASE}/seasons/${encodeURIComponent(id)}` : `${WIDGET_API_BASE}/seasons`;
@@ -3305,7 +4068,7 @@
 
           const res = await fetchJson(url, {
             method,
-            body: JSON.stringify({ id, name, category, start_month, start_day, end_month, end_day })
+            body: JSON.stringify({ id, name, category, year, end_year, lead_in_days, start_month, start_day, end_month, end_day })
           });
 
           if (res?.ok !== false) {
@@ -4415,9 +5178,24 @@
             authPrompt.hidden = true;
             if (!isDataLoaded) {
               isDataLoaded = true;
+              if (['#pinned', '#tickets'].includes(location.hash)) document.getElementById('tab-' + location.hash.slice(1)).click();
               await Promise.all([loadFonts(), loadEvents(), loadSeasons(), loadSingles()]);
             }
           } else {
+            if (isDataLoaded) {
+              ticketRequest++;
+              ticketRows = [];
+              ticketSearch.value = '';
+              ticketStatus.textContent = '';
+              ticketRefresh.disabled = false;
+              ticketList.replaceChildren();
+              document.getElementById('tickets-total').textContent = '';
+              pinRequest++;
+              refreshPins.disabled = false;
+              pinList.replaceChildren();
+              pinStatus.textContent = '';
+              document.getElementById('pinned-total-badge').textContent = '';
+            }
             isDataLoaded = false;
             editorMain.hidden = true;
             authPrompt.hidden = false;
@@ -4444,6 +5222,7 @@
             return;
           }
           void checkAuth();
+          if (isDataLoaded && activeTab === 'pinned') loadPins();
         };
 
         window.addEventListener('focus', handleVisibilityOrFocus);

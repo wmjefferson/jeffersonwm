@@ -190,6 +190,17 @@ fun MainScreen() {
             emotionList.onSuccess { emotions = it }
             actionList.onSuccess { actions = it }
             isLoading = false
+
+            // Quietly sync web-configured Action Panel widget in the background
+            withContext(Dispatchers.IO) {
+                ApiClient.reAuthIfNeeded(context)
+                val panelRes = ApiClient.fetchWidgetPanel(context)
+                if (panelRes.isSuccess) {
+                    withContext(Dispatchers.Main) {
+                        refreshAllPanelWidgets(context)
+                    }
+                }
+            }
         }
     }
 

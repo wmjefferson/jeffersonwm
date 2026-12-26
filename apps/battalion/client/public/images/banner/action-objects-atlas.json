@@ -1,0 +1,586 @@
+{
+  "sheet": "action-objects-atlas.png",
+  "tileWidth": 48,
+  "tileHeight": 48,
+  "columns": 8,
+  "rows": 8,
+  "count": 64,
+  "sprites": {
+    "notebook": {
+      "label": "notebook",
+      "x": 0,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 0
+    },
+    "laptop": {
+      "label": "laptop",
+      "x": 48,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 1
+    },
+    "coffee_mug": {
+      "label": "coffee mug",
+      "x": 96,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 2
+    },
+    "headphones": {
+      "label": "headphones",
+      "x": 144,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 3
+    },
+    "smartphone": {
+      "label": "smartphone",
+      "x": 192,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 4
+    },
+    "mechanical_keyboard": {
+      "label": "mechanical keyboard",
+      "x": 240,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 5
+    },
+    "credit_card": {
+      "label": "credit card",
+      "x": 288,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 6
+    },
+    "calculator": {
+      "label": "calculator",
+      "x": 336,
+      "y": 0,
+      "w": 48,
+      "h": 48,
+      "row": 0,
+      "col": 7
+    },
+    "tea_mug": {
+      "label": "tea mug",
+      "x": 0,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 0
+    },
+    "wallet": {
+      "label": "wallet",
+      "x": 48,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 1
+    },
+    "water_bottle": {
+      "label": "water bottle",
+      "x": 96,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 2
+    },
+    "candle": {
+      "label": "candle",
+      "x": 144,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 3
+    },
+    "pen": {
+      "label": "pen",
+      "x": 192,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 4
+    },
+    "broom": {
+      "label": "broom",
+      "x": 240,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 5
+    },
+    "sponge": {
+      "label": "sponge",
+      "x": 288,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 6
+    },
+    "wrench": {
+      "label": "wrench",
+      "x": 336,
+      "y": 48,
+      "w": 48,
+      "h": 48,
+      "row": 1,
+      "col": 7
+    },
+    "water_glass": {
+      "label": "water glass",
+      "x": 0,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 0
+    },
+    "ledger_book": {
+      "label": "ledger book",
+      "x": 48,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 1
+    },
+    "banknote": {
+      "label": "banknote",
+      "x": 96,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 2
+    },
+    "plate": {
+      "label": "plate",
+      "x": 144,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 3
+    },
+    "sketchbook": {
+      "label": "sketchbook",
+      "x": 192,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 4
+    },
+    "alarm_clock": {
+      "label": "alarm clock",
+      "x": 240,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 5
+    },
+    "microfiber_cloth": {
+      "label": "microfiber cloth",
+      "x": 288,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 6
+    },
+    "greeting_card": {
+      "label": "greeting card",
+      "x": 336,
+      "y": 96,
+      "w": 48,
+      "h": 48,
+      "row": 2,
+      "col": 7
+    },
+    "towel": {
+      "label": "towel",
+      "x": 0,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 0
+    },
+    "spray_bottle": {
+      "label": "spray bottle",
+      "x": 48,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 1
+    },
+    "monitor": {
+      "label": "monitor",
+      "x": 96,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 2
+    },
+    "mouse": {
+      "label": "mouse",
+      "x": 144,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 3
+    },
+    "envelope": {
+      "label": "envelope",
+      "x": 192,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 4
+    },
+    "storage_bin": {
+      "label": "storage bin",
+      "x": 240,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 5
+    },
+    "coffee_cup": {
+      "label": "coffee cup",
+      "x": 288,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 6
+    },
+    "pillow": {
+      "label": "pillow",
+      "x": 336,
+      "y": 144,
+      "w": 48,
+      "h": 48,
+      "row": 3,
+      "col": 7
+    },
+    "blanket": {
+      "label": "blanket",
+      "x": 0,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 0
+    },
+    "headset": {
+      "label": "headset",
+      "x": 48,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 1
+    },
+    "chair": {
+      "label": "chair",
+      "x": 96,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 2
+    },
+    "fountain_pen": {
+      "label": "fountain pen",
+      "x": 144,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 3
+    },
+    "camera": {
+      "label": "camera",
+      "x": 192,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 4
+    },
+    "journal": {
+      "label": "journal",
+      "x": 240,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 5
+    },
+    "drawing_tablet": {
+      "label": "drawing tablet",
+      "x": 288,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 6
+    },
+    "sneakers": {
+      "label": "sneakers",
+      "x": 336,
+      "y": 192,
+      "w": 48,
+      "h": 48,
+      "row": 4,
+      "col": 7
+    },
+    "ruler": {
+      "label": "ruler",
+      "x": 0,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 0
+    },
+    "screwdriver": {
+      "label": "screwdriver",
+      "x": 48,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 1
+    },
+    "meditation_cushion": {
+      "label": "meditation cushion",
+      "x": 96,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 2
+    },
+    "napkin": {
+      "label": "napkin",
+      "x": 144,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 3
+    },
+    "paint_palette": {
+      "label": "paint palette",
+      "x": 192,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 4
+    },
+    "paintbrush": {
+      "label": "paintbrush",
+      "x": 240,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 5
+    },
+    "canvas": {
+      "label": "canvas",
+      "x": 288,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 6
+    },
+    "receipt": {
+      "label": "receipt",
+      "x": 336,
+      "y": 240,
+      "w": 48,
+      "h": 48,
+      "row": 5,
+      "col": 7
+    },
+    "bucket": {
+      "label": "bucket",
+      "x": 0,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 0
+    },
+    "backpack": {
+      "label": "backpack",
+      "x": 48,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 1
+    },
+    "folded_shirt": {
+      "label": "folded shirt",
+      "x": 96,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 2
+    },
+    "clothes_hanger": {
+      "label": "clothes hanger",
+      "x": 144,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 3
+    },
+    "calendar": {
+      "label": "calendar",
+      "x": 192,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 4
+    },
+    "frying_pan": {
+      "label": "frying pan",
+      "x": 240,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 5
+    },
+    "cardboard_box": {
+      "label": "cardboard box",
+      "x": 288,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 6
+    },
+    "camera_lens": {
+      "label": "camera lens",
+      "x": 336,
+      "y": 288,
+      "w": 48,
+      "h": 48,
+      "row": 6,
+      "col": 7
+    },
+    "tripod": {
+      "label": "tripod",
+      "x": 0,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 0
+    },
+    "memory_card": {
+      "label": "memory card",
+      "x": 48,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 1
+    },
+    "fork": {
+      "label": "fork",
+      "x": 96,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 2
+    },
+    "car_keys": {
+      "label": "car keys",
+      "x": 144,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 3
+    },
+    "dog": {
+      "label": "dog",
+      "x": 192,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 4
+    },
+    "collar": {
+      "label": "collar",
+      "x": 240,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 5
+    },
+    "leash": {
+      "label": "leash",
+      "x": 288,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 6
+    },
+    "treat_pouch": {
+      "label": "treat pouch",
+      "x": 336,
+      "y": 336,
+      "w": 48,
+      "h": 48,
+      "row": 7,
+      "col": 7
+    }
+  }
+}

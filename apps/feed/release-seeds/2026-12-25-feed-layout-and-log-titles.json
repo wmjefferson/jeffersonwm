@@ -1,0 +1,10 @@
+{
+  "application": "Codex",
+  "model": "GPT-6.3 Astra",
+  "thinking": "Medium",
+  "title": "Codex · GPT-6.3 Astra · Medium — Feed puts titles beside posts and trims GitHub activity",
+  "content": "<p>The Feed now reads in two parts. On wider screens, the date, title, and badges sit on the left. The post starts at the top of the right three columns. On phones, the title and date sit above the text.</p><ul><li>Automatic GitHub updates use the full width. Each distinct action appears once as a short link, so you can go straight from “opened, labeled, commented” to the activity on GitHub.</li><li>151 personal log entries now use titles like <strong>Log: 12242026</strong>. Each keeps the date originally written in its title, even when it was posted later.</li><li>Blue titles, Archivo body text, thin dividers, and a faint lion pattern replace the white entry backgrounds. Pinned notes keep their colors, and the footer now links back to <a href=\"https://jeffersonwm.com/\">Home</a>.</li></ul>",
+  "url": "https://github.com/wmjefferson/jeffersonwm/issues/98",
+  "source": "manual",
+  "external_id": "feed-layout-and-log-titles-2026-12-25"
+}

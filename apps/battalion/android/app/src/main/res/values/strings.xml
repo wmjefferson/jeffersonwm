@@ -7,4 +7,5 @@
     <string name="section_action">WHAT DID YOU DO?</string>
     <string name="search_hint">Search actions...</string>
     <string name="shortcut_widget_description">One-tap shortcut for any action or emotion</string>
+    <string name="panel_widget_description">Web-customizable multi-button Battalion action panel</string>
 </resources>

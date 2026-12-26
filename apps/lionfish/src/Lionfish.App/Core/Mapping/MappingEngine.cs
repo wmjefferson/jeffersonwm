@@ -66,6 +66,13 @@ public class MappingEngine
             return;
         }
 
+        // Check if this action is a mouse click / hold action
+        if (mapping.Action is MouseAction msa)
+        {
+            HandleMouseActionDispatch(mapping, msa, e);
+            return;
+        }
+
         bool shouldTrigger = (e.IsKeyDown && mapping.Trigger == KeyTrigger.OnKeyDown) ||
                              (!e.IsKeyDown && mapping.Trigger == KeyTrigger.OnKeyUp);
 
@@ -137,6 +144,49 @@ public class MappingEngine
                 if (ka.Modifiers != ModifierKeys.None)
                 {
                     InputSimulator.SendModifiersUp(ka.Modifiers);
+                }
+            }
+        }
+    }
+
+    private void HandleMouseActionDispatch(KeyMapping mapping, MouseAction ma, InterceptedKeyEventArgs e)
+    {
+        string keyId = $"{mapping.ScanCode}_{mapping.IsE0}";
+
+        if (e.IsKeyDown)
+        {
+            // Trigger once on initial press and ignore OS key-repeat while held
+            if (_activeDownKeys.TryAdd(keyId, true))
+            {
+                ActionExecuted?.Invoke(mapping, ma);
+
+                if (ma.HoldWhilePressed && ma.Button != MouseButton.DoubleLeft)
+                {
+                    InputSimulator.SendMouseButtonDown(ma.Button);
+                }
+                else
+                {
+                    Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await ma.ExecuteAsync();
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Error executing mouse action for [{mapping.KeyName}]: {ex.Message}");
+                        }
+                    });
+                }
+            }
+        }
+        else
+        {
+            if (_activeDownKeys.TryRemove(keyId, out _))
+            {
+                if (ma.HoldWhilePressed && ma.Button != MouseButton.DoubleLeft)
+                {
+                    InputSimulator.SendMouseButtonUp(ma.Button);
                 }
             }
         }

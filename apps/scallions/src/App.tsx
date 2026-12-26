@@ -4,7 +4,7 @@ import {
   formatDateRange,
   getCurrentMoonPhaseItem,
   getHolidayDayRelativeStatus,
-  isItemComingSoon,
+  getItemLeadInLabel,
   isItemEndingSoon,
   isItemInSeason,
   isSingleDayHoliday,
@@ -54,9 +54,69 @@ const apiBaseUrl = (
   (import.meta.env.PROD ? 'https://api-scallions.jeffersonwm.com' : '')
 ).replace(/\/$/, '')
 
+async function fetchFonts(): Promise<string[]> {
+  try {
+    const res = await fetch(`${apiBaseUrl}/api/fonts`, { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      if (data.ok && Array.isArray(data.fonts) && data.fonts.length > 0) {
+        return data.fonts
+      }
+    }
+  } catch {
+    // Try direct widget endpoint
+  }
+
+  try {
+    const directRes = await fetch('https://api-jeffersonwm.jeffersonwm.com/api/widget/scallions/fonts', {
+      cache: 'no-store',
+    })
+    if (directRes.ok) {
+      const data = await directRes.json()
+      if (data.ok && Array.isArray(data.fonts) && data.fonts.length > 0) {
+        return data.fonts
+      }
+    }
+  } catch {
+    // Use fallback fonts
+  }
+
+  return widgetFonts
+}
+
+async function fetchItems(): Promise<SeasonItem[] | null> {
+  try {
+    const res = await fetch(`${apiBaseUrl}/api/items`, { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      if (data.ok && Array.isArray(data.items) && data.items.length > 0) {
+        return data.items as SeasonItem[]
+      }
+    }
+  } catch {
+    // Try direct widget endpoint
+  }
+
+  try {
+    const directRes = await fetch('https://api-jeffersonwm.jeffersonwm.com/api/widget/scallions/items', {
+      cache: 'no-store',
+    })
+    if (directRes.ok) {
+      const data = await directRes.json()
+      if (data.ok && Array.isArray(data.items) && data.items.length > 0) {
+        return data.items as SeasonItem[]
+      }
+    }
+  } catch {
+    // Use fallback items
+  }
+
+  return null
+}
+
 async function fetchWords(): Promise<WordItem[]> {
   try {
-    const res = await fetch(`${apiBaseUrl}/api/words`)
+    const res = await fetch(`${apiBaseUrl}/api/words`, { cache: 'no-store' })
     if (res.ok) {
       const data = await res.json()
       const parsed = parseWotdResponse(data)
@@ -67,7 +127,7 @@ async function fetchWords(): Promise<WordItem[]> {
   }
 
   try {
-    const directRes = await fetch('https://api-jeffersonwm.jeffersonwm.com/api/widget/wotd')
+    const directRes = await fetch('https://api-jeffersonwm.jeffersonwm.com/api/widget/wotd', { cache: 'no-store' })
     if (directRes.ok) {
       const data = await directRes.json()
       const parsed = parseWotdResponse(data)
@@ -112,37 +172,19 @@ export function App() {
 
     async function loadData() {
       try {
-        const [fontsRes, itemsRes, activeWords] = await Promise.all([
-          fetch(`${apiBaseUrl}/api/fonts`).catch(() => null),
-          fetch(`${apiBaseUrl}/api/items`).catch(() => null),
+        const [activeFonts, databaseItems, activeWords] = await Promise.all([
+          fetchFonts(),
+          fetchItems(),
           fetchWords(),
         ])
 
-        let activeFonts = widgetFonts
-        if (fontsRes && fontsRes.ok) {
-          const fontData = await fontsRes.json()
-          if (fontData.ok && Array.isArray(fontData.fonts) && fontData.fonts.length > 0) {
-            activeFonts = fontData.fonts
-            if (!cancelled) {
-              setFontPool(activeFonts)
-            }
-          }
+        if (!cancelled) {
+          setFontPool(activeFonts)
         }
 
-        let activeItems = seasonItems
-        if (itemsRes && itemsRes.ok) {
-          const itemData = await itemsRes.json()
-          if (itemData.ok && Array.isArray(itemData.items) && itemData.items.length > 0) {
-            const databaseItems = itemData.items as SeasonItem[]
-            const yearSpecificItems = seasonItems.filter((item) => item.year)
-            activeItems = [
-              ...databaseItems,
-              ...yearSpecificItems.filter((specialDate) => !databaseItems.some((item) => item.id === specialDate.id)),
-            ]
-            if (!cancelled) {
-              setItems(activeItems)
-            }
-          }
+        const activeItems = databaseItems && databaseItems.length > 0 ? databaseItems : seasonItems
+        if (databaseItems && databaseItems.length > 0 && !cancelled) {
+          setItems(activeItems)
         }
 
         if (!cancelled) {
@@ -169,10 +211,10 @@ export function App() {
   const displayedItems = useMemo(() => {
     const today = new Date()
     const active: (SeasonItem | WordItem | { id: string; name: string })[] = items.filter((item) => {
-      if (isSingleDayHoliday(item)) {
-        return getHolidayDayRelativeStatus(item, today) !== null
+      if (isSingleDayHoliday(item) && getHolidayDayRelativeStatus(item, today) === 'yesterday') {
+        return true
       }
-      return isItemInSeason(item, today) || isItemComingSoon(item, today)
+      return isItemInSeason(item, today) || getItemLeadInLabel(item, today) !== null
     })
     const currentMoon = getCurrentMoonPhaseItem(today)
     if (!active.some((item) => item.id === currentMoon.id)) {
@@ -248,9 +290,9 @@ export function App() {
 
           const seasonItem = item as SeasonItem
           const font = itemFonts[seasonItem.id]
+          const leadInLabel = getItemLeadInLabel(seasonItem)
           const holidayStatus = getHolidayDayRelativeStatus(seasonItem)
-          const endingSoon = !holidayStatus && isItemEndingSoon(seasonItem)
-          const comingSoon = !holidayStatus && isItemComingSoon(seasonItem)
+          const endingSoon = !leadInLabel && !holidayStatus && isItemEndingSoon(seasonItem)
           return (
             <li key={seasonItem.id} className="season-list-item">
               <button
@@ -264,10 +306,9 @@ export function App() {
                 }}
               >
                 {seasonItem.name}
-                {holidayStatus === 'tomorrow' ? <span className="season-coming-tag"> (Tomorrow)</span> : null}
+                {leadInLabel ? <span className="season-coming-tag"> ({leadInLabel})</span> : null}
                 {holidayStatus === 'yesterday' ? <span className="season-ending-tag"> (Yesterday)</span> : null}
                 {endingSoon ? <span className="season-ending-tag"> (Ending Soon)</span> : null}
-                {comingSoon ? <span className="season-coming-tag"> (Coming Soon)</span> : null}
               </button>
             </li>
           )

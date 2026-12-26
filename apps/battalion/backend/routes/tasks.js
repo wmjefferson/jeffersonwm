@@ -299,35 +299,63 @@ router.post('/reset-daily', async (req, res) => {
   }
 });
 
-// POST /api/tasks/clear?mode=3days|all - Clear historical data for current user
+// POST /api/tasks/clear - Clear historical data by timeframe & selected types
 router.post('/clear', requireAuth, async (req, res) => {
   try {
-    const { mode, revert_stats } = req.query;
-    const shouldRevert = revert_stats === 'true';
+    const mode = req.body?.mode || req.query.mode;
+    const rawRevert = req.body?.revert_stats ?? req.query.revert_stats;
+    const shouldRevert = rawRevert === true || rawRevert === 'true';
 
-    let intervalStr = null;
-    let labelStr = null;
-    if (mode === '1hour') {
-      intervalStr = '1 HOUR';
-      labelStr = 'last 1 hour';
-    } else if (mode === '6hours') {
-      intervalStr = '6 HOUR';
-      labelStr = 'last 6 hours';
-    } else if (mode === '3days') {
-      intervalStr = '3 DAY';
-      labelStr = 'last 3 days';
+    const ALL_TYPES = ['actions', 'emotions', 'quests', 'habits', 'mood'];
+    const rawTypes = req.body?.types ?? req.query.types;
+    let selectedTypes;
+    if (Array.isArray(rawTypes)) {
+      selectedTypes = rawTypes.map(t => String(t).trim().toLowerCase());
+    } else if (typeof rawTypes === 'string' && rawTypes.trim()) {
+      selectedTypes = rawTypes.split(',').map(t => t.trim().toLowerCase());
+    } else {
+      selectedTypes = [...ALL_TYPES];
+    }
+    selectedTypes = [...new Set(selectedTypes.map(t => (t === 'tasks' ? 'quests' : t)).filter(t => ALL_TYPES.includes(t)))];
+
+    if (selectedTypes.length === 0) {
+      return res.status(400).json({ error: 'Select at least one type to clear.' });
     }
 
-    if (intervalStr) {
-      if (shouldRevert) {
-        const [[sums]] = await db.execute(`SELECT
-          COALESCE(SUM(energy_delta), 0) as e, COALESCE(SUM(stress_delta), 0) as s,
-          COALESCE(SUM(money_delta), 0) as m, COALESCE(SUM(social_delta), 0) as so,
-          COALESCE(SUM(health_delta), 0) as h, COALESCE(SUM(hygiene_delta), 0) as hy,
-          COALESCE(SUM(fun_delta), 0) as f, COALESCE(SUM(discipline_delta), 0) as d,
-          COUNT(*) as cnt
-          FROM action_log WHERE user_id = ? AND performed_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr})`, [req.userId]);
+    const INTERVAL_MAP = {
+      '1hour': { sql: '1 HOUR', label: 'last 1 hour' },
+      '6hours': { sql: '6 HOUR', label: 'last 6 hours' },
+      '1day': { sql: '1 DAY', label: 'last 1 day' },
+      '2days': { sql: '2 DAY', label: 'last 2 days' },
+      '3days': { sql: '3 DAY', label: 'last 3 days' },
+      '7days': { sql: '7 DAY', label: 'last 7 days' },
+    };
 
+    const isAllTime = mode === 'all';
+    const intervalCfg = INTERVAL_MAP[mode];
+    if (!isAllTime && !intervalCfg) {
+      return res.status(400).json({ error: 'Invalid timeframe mode. Use 1hour, 6hours, 1day, 2days, 3days, 7days, or all.' });
+    }
+
+    const timeFilter = (col) => (isAllTime ? '' : ` AND ${col} >= DATE_SUB(NOW(), INTERVAL ${intervalCfg.sql})`);
+    const has = (type) => selectedTypes.includes(type);
+    const clearingEverything = ALL_TYPES.every(has);
+
+    // Full player reset when clearing All Time across all gameplay categories with revert_stats enabled
+    const isFullReset = isAllTime && clearingEverything && shouldRevert;
+
+    if (shouldRevert && !isFullReset) {
+      if (has('actions')) {
+        const [[sums]] = await db.execute(
+          `SELECT
+            COALESCE(SUM(energy_delta), 0) as e, COALESCE(SUM(stress_delta), 0) as s,
+            COALESCE(SUM(money_delta), 0) as m, COALESCE(SUM(social_delta), 0) as so,
+            COALESCE(SUM(health_delta), 0) as h, COALESCE(SUM(hygiene_delta), 0) as hy,
+            COALESCE(SUM(fun_delta), 0) as f, COALESCE(SUM(discipline_delta), 0) as d,
+            COUNT(*) as cnt
+           FROM action_log WHERE user_id = ?${timeFilter('performed_at')}`,
+          [req.userId]
+        );
         if (sums.cnt > 0) {
           await db.execute(
             `UPDATE player SET
@@ -343,56 +371,118 @@ router.post('/clear', requireAuth, async (req, res) => {
         }
       }
 
-      await db.execute(`DELETE FROM activity_feed WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr})`, [req.userId]);
-      await db.execute(`DELETE FROM action_log WHERE user_id = ? AND performed_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr})`, [req.userId]);
-      await db.execute(`DELETE FROM task_log WHERE user_id = ? AND completed_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr})`, [req.userId]);
-      await db.execute(`DELETE FROM habit_log WHERE user_id = ? AND logged_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr})`, [req.userId]);
-      await db.execute(`DELETE FROM mood_log WHERE user_id = ? AND logged_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr})`, [req.userId]);
+      if (has('emotions')) {
+        const [[emoSums]] = await db.execute(
+          `SELECT
+            COALESCE(SUM(energy_delta), 0) as e, COALESCE(SUM(stress_delta), 0) as s,
+            COALESCE(SUM(social_delta), 0) as so, COALESCE(SUM(health_delta), 0) as h,
+            COALESCE(SUM(fun_delta), 0) as f, COALESCE(SUM(discipline_delta), 0) as d,
+            COALESCE(SUM(xp_earned), 0) as xp, COALESCE(SUM(gold_earned), 0) as gold,
+            COUNT(*) as cnt
+           FROM emotion_log WHERE user_id = ?${timeFilter('logged_at')}`,
+          [req.userId]
+        );
+        if (emoSums.cnt > 0) {
+          await db.execute(
+            `UPDATE player SET
+              stat_energy = GREATEST(stat_energy - ?, 0), stat_stress = GREATEST(stat_stress - ?, 0),
+              stat_social = GREATEST(stat_social - ?, 0), stat_health = GREATEST(stat_health - ?, 0),
+              stat_fun = GREATEST(stat_fun - ?, 0), stat_discipline = GREATEST(stat_discipline - ?, 0),
+              xp = GREATEST(xp - ?, 0), gold = GREATEST(gold - ?, 0),
+              updated_at = NOW() WHERE id = ?`,
+            [emoSums.e, emoSums.s, emoSums.so, emoSums.h, emoSums.f, emoSums.d, emoSums.xp, emoSums.gold, req.userId]
+          );
+        }
+      }
+    }
 
+    if (has('quests')) {
       try {
-        const [completedTasks] = await db.execute(`SELECT DISTINCT task_id FROM task_log WHERE user_id = ? AND completed_at >= DATE_SUB(NOW(), INTERVAL ${intervalStr}) AND status = 'completed'`, [req.userId]);
-        for (const t of completedTasks) {
-          if (t.task_id) {
-            await db.execute('UPDATE tasks SET is_completed_today = 0 WHERE id = ? AND user_id = ?', [t.task_id, req.userId]);
+        if (isAllTime) {
+          await db.execute('UPDATE tasks SET is_completed_today = 0, times_completed = 0, times_failed = 0 WHERE user_id = ?', [req.userId]);
+        } else {
+          const [completedTasks] = await db.execute(
+            `SELECT DISTINCT task_id FROM task_log WHERE user_id = ?${timeFilter('completed_at')} AND status = 'completed'`,
+            [req.userId]
+          );
+          for (const t of completedTasks) {
+            if (t.task_id) {
+              await db.execute('UPDATE tasks SET is_completed_today = 0 WHERE id = ? AND user_id = ?', [t.task_id, req.userId]);
+            }
           }
         }
       } catch (e) {
         console.error('Resetting completed tasks status error:', e);
       }
-
-      const msg = shouldRevert ? `🗑️ Cleared ${labelStr} + reverted stats` : `🗑️ Cleared ${labelStr} of history`;
-      await gameEngine.addActivity(req.userId, 'system', msg, '🗑️', 0, 0);
-
-    } else if (mode === 'all') {
-      await db.execute("DELETE FROM activity_feed WHERE user_id = ?", [req.userId]);
-      await db.execute("DELETE FROM action_log WHERE user_id = ?", [req.userId]);
-      await db.execute("DELETE FROM task_log WHERE user_id = ?", [req.userId]);
-      await db.execute("DELETE FROM habit_log WHERE user_id = ?", [req.userId]);
-      await db.execute("DELETE FROM mood_log WHERE user_id = ?", [req.userId]);
-      await db.execute("UPDATE tasks SET is_completed_today = 0, times_completed = 0, times_failed = 0 WHERE user_id = ?", [req.userId]);
-      await db.execute("UPDATE habits SET current_streak = 0, times_logged = 0 WHERE user_id = ?", [req.userId]);
-      await db.execute("UPDATE actions SET times_performed = 0, last_performed = NULL WHERE 1=1"); // taxonomy remains global
-
-      if (shouldRevert) {
-        await db.execute(`UPDATE player SET
-          xp = 0, gold = 0, level = 1, xp_to_next = 100, title = 'Recruit',
-          hp = 100, max_hp = 100,
-          health_level = 1, health_xp = 0, health_xp_to_next = 100,
-          stat_energy = 50, stat_stress = 30, stat_money = 100, stat_social = 20,
-          stat_health = 50, stat_hygiene = 50, stat_fun = 20, stat_discipline = 20,
-          total_tasks_completed = 0, total_tasks_failed = 0, total_habits_logged = 0,
-          updated_at = NOW() WHERE id = ?`, [req.userId]);
-        await gameEngine.addActivity(req.userId, 'system', '🗑️ Full reset — stats restored to defaults', '🗑️', 0, 0);
-      } else {
-        await gameEngine.addActivity(req.userId, 'system', '🗑️ All history cleared', '🗑️', 0, 0);
-      }
-
-    } else {
-      return res.status(400).json({ error: 'Invalid mode. Use 1hour, 6hours, 3days or all.' });
+      await db.execute(`DELETE FROM task_log WHERE user_id = ?${timeFilter('completed_at')}`, [req.userId]);
     }
 
-    broadcast({ type: 'data_cleared', mode, timestamp: new Date().toISOString() });
-    res.json({ success: true, mode, stats_reverted: shouldRevert });
+    if (has('actions')) {
+      await db.execute(`DELETE FROM action_log WHERE user_id = ?${timeFilter('performed_at')}`, [req.userId]);
+      if (isAllTime) {
+        await db.execute('UPDATE actions SET times_performed = 0, last_performed = NULL WHERE user_id IS NULL OR user_id = ?', [req.userId]);
+      }
+    }
+
+    if (has('emotions')) {
+      await db.execute(`DELETE FROM emotion_log WHERE user_id = ?${timeFilter('logged_at')}`, [req.userId]);
+    }
+
+    if (has('habits')) {
+      await db.execute(`DELETE FROM habit_log WHERE user_id = ?${timeFilter('logged_at')}`, [req.userId]);
+      if (isAllTime) {
+        await db.execute('UPDATE habits SET current_streak = 0, times_logged = 0 WHERE user_id = ?', [req.userId]);
+      }
+    }
+
+    if (has('mood')) {
+      await db.execute(`DELETE FROM mood_log WHERE user_id = ?${timeFilter('logged_at')}`, [req.userId]);
+      if (isAllTime || shouldRevert) {
+        await db.execute("UPDATE player SET current_mood = 'okay', mood_modifier = 1.00, updated_at = NOW() WHERE id = ?", [req.userId]);
+      }
+    }
+
+    if (clearingEverything) {
+      await db.execute(`DELETE FROM activity_feed WHERE user_id = ?${timeFilter('created_at')}`, [req.userId]);
+    } else {
+      const feedTypes = [];
+      if (has('actions')) feedTypes.push('action', 'undo');
+      if (has('emotions')) feedTypes.push('emotion');
+      if (has('quests')) feedTypes.push('task_complete', 'task_failed', 'task_skipped');
+      if (has('habits')) feedTypes.push('habit_positive', 'habit_negative');
+      if (has('mood')) feedTypes.push('mood');
+      if (feedTypes.length > 0) {
+        const placeholders = feedTypes.map(() => '?').join(',');
+        await db.execute(
+          `DELETE FROM activity_feed WHERE user_id = ? AND type IN (${placeholders})${timeFilter('created_at')}`,
+          [req.userId, ...feedTypes]
+        );
+      }
+    }
+
+    if (isFullReset) {
+      await db.execute(`UPDATE player SET
+        xp = 0, gold = 0, level = 1, xp_to_next = 100, title = 'Recruit',
+        hp = 100, max_hp = 100,
+        health_level = 1, health_xp = 0, health_xp_to_next = 100,
+        stat_energy = 50, stat_stress = 30, stat_money = 100, stat_social = 20,
+        stat_health = 50, stat_hygiene = 50, stat_fun = 20, stat_discipline = 20,
+        current_mood = 'okay', mood_modifier = 1.00,
+        total_tasks_completed = 0, total_tasks_failed = 0, total_habits_logged = 0,
+        updated_at = NOW() WHERE id = ?`, [req.userId]);
+      await gameEngine.addActivity(req.userId, 'system', '🗑️ Full reset — stats restored to defaults', '🗑️', 0, 0);
+    } else {
+      const scopeLabel = isAllTime ? 'all history' : intervalCfg.label;
+      const typeLabel = clearingEverything ? '' : ` (${selectedTypes.join(', ')})`;
+      const revertLabel = shouldRevert ? ' + reverted stats' : '';
+      await gameEngine.addActivity(req.userId, 'system', `🗑️ Cleared ${scopeLabel}${typeLabel}${revertLabel}`, '🗑️', 0, 0);
+    }
+
+    const [[updatedPlayer]] = await db.execute('SELECT * FROM player WHERE id = ?', [req.userId]);
+    const { password_hash, ...playerData } = updatedPlayer || {};
+
+    broadcast({ type: 'data_cleared', mode, types: selectedTypes, timestamp: new Date().toISOString() });
+    res.json({ success: true, mode, types: selectedTypes, stats_reverted: shouldRevert, player: playerData });
   } catch (err) {
     console.error('Clear data error:', err);
     res.status(500).json({ error: 'Internal server error' });

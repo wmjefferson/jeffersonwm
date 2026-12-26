@@ -2277,6 +2277,139 @@ app.delete('/api/widget/events/:id', requireWidgetAdmin, async (req, res) => {
 });
 
 // Seasons / Scallions Items Endpoints
+let ensureScallionsSchemaPromise: Promise<void> | null = null;
+
+app.get('/api/widget/scallions/fonts', async (_req, res) => {
+  const db = pool;
+  if (db) {
+    try {
+      const [rows] = await db.query(
+        'SELECT name FROM widget_fonts WHERE scallions = 1 AND weight > 0 AND (hidden = 0 OR hidden IS NULL) ORDER BY name ASC',
+      );
+      if (Array.isArray(rows) && rows.length > 0) {
+        const fonts = (rows as Array<{ name: string }>).map((r) => r.name);
+        res.json({ ok: true, fonts });
+        return;
+      }
+    } catch (error) {
+      console.warn('Failed to query widget_fonts for Scallions fallback:', error);
+    }
+  }
+  res.json({ ok: true, fonts: [] });
+});
+
+app.get('/api/widget/scallions/items', async (_req, res) => {
+  const db = pool;
+  if (db) {
+    try {
+      await ensureScallionsItemsSchema(db);
+      const [rows] = await db.query(
+        'SELECT id, name, category, year, end_year AS endYear, lead_in_days AS leadInDays, start_month AS startMonth, start_day AS startDay, end_month AS endMonth, end_day AS endDay FROM scallions_items ORDER BY name ASC',
+      );
+      if (Array.isArray(rows) && rows.length > 0) {
+        res.json({ ok: true, items: rows });
+        return;
+      }
+    } catch (error) {
+      console.warn('Failed to query scallions_items for Scallions fallback:', error);
+    }
+  }
+  res.json({ ok: false, items: [] });
+});
+
+async function ensureScallionsItemsSchema(db: mysql.Pool | mysql.Connection) {
+  if (!ensureScallionsSchemaPromise) {
+    ensureScallionsSchemaPromise = (async () => {
+      try {
+        await db.execute(
+          `ALTER TABLE scallions_items MODIFY COLUMN category ENUM('fruit', 'vegetable', 'sport', 'holiday', 'civic', 'zodiac', 'moon', 'eclipse', 'other') NOT NULL`,
+        );
+      } catch (_err) {
+        // Ignore if table does not exist yet or enum is already compatible
+      }
+      try {
+        const [cols] = await db.query("SHOW COLUMNS FROM scallions_items LIKE 'year'");
+        if (!Array.isArray(cols) || cols.length === 0) {
+          await db.execute('ALTER TABLE scallions_items ADD COLUMN year SMALLINT NULL AFTER category');
+        }
+      } catch (_err) {
+        // Ignore if column already exists
+      }
+      try {
+        const [endYearCols] = await db.query("SHOW COLUMNS FROM scallions_items LIKE 'end_year'");
+        if (!Array.isArray(endYearCols) || endYearCols.length === 0) {
+          await db.execute('ALTER TABLE scallions_items ADD COLUMN end_year SMALLINT NULL AFTER end_day');
+        }
+      } catch (_err) {
+        // Ignore if column already exists
+      }
+      try {
+        const [leadInCols] = await db.query("SHOW COLUMNS FROM scallions_items LIKE 'lead_in_days'");
+        if (!Array.isArray(leadInCols) || leadInCols.length === 0) {
+          await db.execute('ALTER TABLE scallions_items ADD COLUMN lead_in_days SMALLINT NULL AFTER end_year');
+        }
+      } catch (_err) {
+        // Ignore if column already exists
+      }
+    })();
+  }
+  await ensureScallionsSchemaPromise;
+}
+
+function parseLeadInDays(rawLeadIn: unknown): { ok: true; value: number | null } | { ok: false; error: string } {
+  if (rawLeadIn === undefined || rawLeadIn === null || String(rawLeadIn).trim() === '') {
+    return { ok: true, value: null };
+  }
+  const parsed = Number(rawLeadIn);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 365) {
+    return { ok: false, error: 'Lead-in time must be a whole number between 0 and 365 days, or left on Default.' };
+  }
+  return { ok: true, value: parsed };
+}
+
+function parseSeasonYear(rawYear: unknown): { ok: true; value: number | null } | { ok: false; error: string } {
+  if (rawYear === undefined || rawYear === null || String(rawYear).trim() === '') {
+    return { ok: true, value: null };
+  }
+  const parsed = Number(rawYear);
+  if (!Number.isInteger(parsed) || parsed < 1900 || parsed > 2100) {
+    return { ok: false, error: 'Year must be a whole number between 1900 and 2100, or left blank for recurring.' };
+  }
+  return { ok: true, value: parsed };
+}
+
+async function generateUniqueSeasonItemId(
+  db: mysql.Pool | mysql.Connection,
+  name: string,
+  year: number | null,
+  startMonth: number,
+  startDay: number,
+): Promise<string> {
+  const baseSlug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'season-item';
+  const candidates = [
+    year ? `${baseSlug}-${year}` : baseSlug,
+    `${baseSlug}-${year || 'item'}-${String(startMonth).padStart(2, '0')}-${String(startDay).padStart(2, '0')}`,
+  ];
+
+  for (const candidate of candidates) {
+    const [existing] = await db.query('SELECT id FROM scallions_items WHERE id = ? LIMIT 1', [candidate]);
+    if (!Array.isArray(existing) || existing.length === 0) {
+      return candidate;
+    }
+  }
+
+  let suffix = 2;
+  while (suffix < 1000) {
+    const candidate = `${candidates[1]}-${suffix}`;
+    const [existing] = await db.query('SELECT id FROM scallions_items WHERE id = ? LIMIT 1', [candidate]);
+    if (!Array.isArray(existing) || existing.length === 0) {
+      return candidate;
+    }
+    suffix += 1;
+  }
+  return `${candidates[1]}-${Date.now()}`;
+}
+
 app.get('/api/widget/seasons', requireWidgetAdmin, async (_req, res) => {
   const db = requireDb(res);
   if (!db) {
@@ -2284,8 +2417,9 @@ app.get('/api/widget/seasons', requireWidgetAdmin, async (_req, res) => {
   }
 
   try {
+    await ensureScallionsItemsSchema(db);
     const [rows] = await db.query(
-      'SELECT id, name, category, start_month, start_day, end_month, end_day, created_at FROM scallions_items ORDER BY category ASC, name ASC',
+      'SELECT id, name, category, year, end_year, lead_in_days, start_month, start_day, end_month, end_day, created_at FROM scallions_items ORDER BY category ASC, name ASC',
     );
     res.json(rows);
   } catch (error) {
@@ -2302,30 +2436,71 @@ app.post('/api/widget/seasons', requireWidgetAdmin, async (req, res) => {
     return;
   }
 
-  const { name, category, start_month, start_day, end_month, end_day } = req.body || {};
+  const { name, category, year: rawYear, end_year: rawEndYear, lead_in_days: rawLeadIn, start_month, start_day, end_month, end_day } = req.body || {};
   if (!name || !category || !start_month || !start_day || !end_month || !end_day) {
     res.status(400).json({ ok: false, error: 'Expected name, category, start_month, start_day, end_month, and end_day.' });
     return;
   }
 
-  const id = req.body.id || String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const parsedYear = parseSeasonYear(rawYear);
+  if (!parsedYear.ok) {
+    res.status(400).json({ ok: false, error: parsedYear.error });
+    return;
+  }
+
+  const parsedEndYear = parseSeasonYear(rawEndYear);
+  if (!parsedEndYear.ok) {
+    res.status(400).json({ ok: false, error: parsedEndYear.error });
+    return;
+  }
+
+  const parsedLeadIn = parseLeadInDays(rawLeadIn);
+  if (!parsedLeadIn.ok) {
+    res.status(400).json({ ok: false, error: parsedLeadIn.error });
+    return;
+  }
+
+  const resolvedStartYear = parsedYear.value;
+  const startVal = Number(start_month) * 100 + Number(start_day);
+  const endVal = Number(end_month) * 100 + Number(end_day);
+  const resolvedEndYear =
+    parsedEndYear.value !== null
+      ? parsedEndYear.value
+      : resolvedStartYear !== null
+        ? (startVal <= endVal ? resolvedStartYear : resolvedStartYear + 1)
+        : null;
 
   try {
+    await ensureScallionsItemsSchema(db);
+    const id = req.body.id
+      ? String(req.body.id).trim()
+      : await generateUniqueSeasonItemId(db, String(name), resolvedStartYear, Number(start_month), Number(start_day));
+
     await db.execute(
-      `INSERT INTO scallions_items (id, name, category, start_month, start_day, end_month, end_day)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO scallions_items (id, name, category, year, end_year, lead_in_days, start_month, start_day, end_month, end_day)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          name = VALUES(name),
          category = VALUES(category),
+         year = VALUES(year),
+         end_year = VALUES(end_year),
+         lead_in_days = VALUES(lead_in_days),
          start_month = VALUES(start_month),
          start_day = VALUES(start_day),
          end_month = VALUES(end_month),
          end_day = VALUES(end_day)`,
-      [id, name, category, Number(start_month), Number(start_day), Number(end_month), Number(end_day)],
+      [id, name, category, resolvedStartYear, resolvedEndYear, parsedLeadIn.value, Number(start_month), Number(start_day), Number(end_month), Number(end_day)],
     );
 
     const authUser = await getAuthUser(req);
-    void logAuthHistory(authUser, 'widget.season_item_saved', { id, name, category });
+    void logAuthHistory(authUser, 'widget.season_item_saved', {
+      id,
+      name,
+      category,
+      year: resolvedStartYear,
+      end_year: resolvedEndYear,
+      lead_in_days: parsedLeadIn.value,
+    });
     res.json({ ok: true, id });
   } catch (error) {
     res.status(500).json({
@@ -2341,22 +2516,58 @@ app.put('/api/widget/seasons/:id', requireWidgetAdmin, async (req, res) => {
     return;
   }
 
-  const { name, category, start_month, start_day, end_month, end_day } = req.body || {};
+  const { name, category, year: rawYear, end_year: rawEndYear, lead_in_days: rawLeadIn, start_month, start_day, end_month, end_day } = req.body || {};
   if (!name || !category || !start_month || !start_day || !end_month || !end_day) {
     res.status(400).json({ ok: false, error: 'Expected name, category, start_month, start_day, end_month, and end_day.' });
     return;
   }
 
+  const parsedYear = parseSeasonYear(rawYear);
+  if (!parsedYear.ok) {
+    res.status(400).json({ ok: false, error: parsedYear.error });
+    return;
+  }
+
+  const parsedEndYear = parseSeasonYear(rawEndYear);
+  if (!parsedEndYear.ok) {
+    res.status(400).json({ ok: false, error: parsedEndYear.error });
+    return;
+  }
+
+  const parsedLeadIn = parseLeadInDays(rawLeadIn);
+  if (!parsedLeadIn.ok) {
+    res.status(400).json({ ok: false, error: parsedLeadIn.error });
+    return;
+  }
+
+  const resolvedStartYear = parsedYear.value;
+  const startVal = Number(start_month) * 100 + Number(start_day);
+  const endVal = Number(end_month) * 100 + Number(end_day);
+  const resolvedEndYear =
+    parsedEndYear.value !== null
+      ? parsedEndYear.value
+      : resolvedStartYear !== null
+        ? (startVal <= endVal ? resolvedStartYear : resolvedStartYear + 1)
+        : null;
+
   try {
+    await ensureScallionsItemsSchema(db);
     await db.execute(
       `UPDATE scallions_items
-       SET name = ?, category = ?, start_month = ?, start_day = ?, end_month = ?, end_day = ?
+       SET name = ?, category = ?, year = ?, end_year = ?, lead_in_days = ?, start_month = ?, start_day = ?, end_month = ?, end_day = ?
        WHERE id = ?`,
-      [name, category, Number(start_month), Number(start_day), Number(end_month), Number(end_day), req.params.id],
+      [name, category, resolvedStartYear, resolvedEndYear, parsedLeadIn.value, Number(start_month), Number(start_day), Number(end_month), Number(end_day), req.params.id],
     );
 
     const authUser = await getAuthUser(req);
-    void logAuthHistory(authUser, 'widget.season_item_updated', { id: req.params.id, name, category });
+    void logAuthHistory(authUser, 'widget.season_item_updated', {
+      id: req.params.id,
+      name,
+      category,
+      year: resolvedStartYear,
+      end_year: resolvedEndYear,
+      lead_in_days: parsedLeadIn.value,
+    });
     res.json({ ok: true });
   } catch (error) {
     res.status(500).json({

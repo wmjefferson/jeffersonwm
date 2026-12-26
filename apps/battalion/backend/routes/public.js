@@ -1,6 +1,7 @@
 const express = require('express');
 const { db } = require('../db/db');
 const { resolveSessionPlayer } = require('../middleware/auth');
+const { attachObjectsToRows } = require('../utils/actionObjects');
 
 const router = express.Router();
 
@@ -43,9 +44,18 @@ router.get('/dashboard', async (req, res) => {
 
     const targetUserId = targetPlayer.id;
 
-    // Recent activity (last 30 for this user)
+    // Recent activity (last 30 for this user, excluding clear/delete/undo notices on public view)
     const [recentActivity] = await db.execute(
-      'SELECT * FROM activity_feed WHERE user_id = ? ORDER BY created_at DESC LIMIT 30',
+      `SELECT * FROM activity_feed
+       WHERE user_id = ?
+         AND type != 'undo'
+         AND message NOT LIKE '🗑️%'
+         AND message NOT LIKE '⟲%'
+         AND LOWER(message) NOT LIKE '%cleared%'
+         AND LOWER(message) NOT LIKE '%deleted%'
+         AND LOWER(message) NOT LIKE '%undone%'
+         AND LOWER(message) NOT LIKE '%full reset%'
+       ORDER BY created_at DESC LIMIT 30`,
       [targetUserId]
     );
 
@@ -88,12 +98,19 @@ router.get('/dashboard', async (req, res) => {
     );
     const scores = { memory, typing, trivia };
 
-    // Actions system data (actions taxonomy is global, log is user-scoped)
-    const [actions] = await db.execute('SELECT * FROM actions WHERE is_active = 1 ORDER BY category, label');
-    const [actionLog] = await db.execute(
+    // Actions system data (actions taxonomy is global, log is user-scoped; drafts hidden from non-owners)
+    const [rawActions] = await db.execute(
+      `SELECT * FROM actions WHERE is_active = 1${isOwnerView ? '' : ' AND is_draft = 0'} ORDER BY category, label`
+    );
+    const [rawActionLog] = await db.execute(
       'SELECT * FROM action_log WHERE user_id = ? ORDER BY performed_at DESC LIMIT 30',
       [targetUserId]
     );
+    const [actions, actionLog, [objectsCatalog]] = await Promise.all([
+      attachObjectsToRows(rawActions),
+      attachObjectsToRows(rawActionLog),
+      db.execute('SELECT object_key, label, sprite_sheet, sprite_x, sprite_y, sprite_w, sprite_h FROM objects ORDER BY label ASC')
+    ]);
     const [motives] = await db.execute('SELECT * FROM motives ORDER BY label');
     const [categories] = await db.execute('SELECT * FROM categories ORDER BY label');
 
@@ -123,6 +140,7 @@ router.get('/dashboard', async (req, res) => {
       scores,
       actions,
       actionLog,
+      objectsCatalog,
       motives,
       categories,
       stats: {

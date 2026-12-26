@@ -8,6 +8,17 @@ export default defineConfig(({mode}) => {
   return {
     base: '/feed/',
     plugins: [react(), tailwindcss()],
+    // Widget imports the same ticket badge rules as Feed.
+    build: {
+      rollupOptions: {
+        input: { index: 'index.html', attribution: 'src/attribution.ts' },
+        preserveEntrySignatures: 'strict',
+        output: {
+          entryFileNames: chunk => chunk.name === 'attribution'
+            ? 'assets/attribution.js' : 'assets/[name]-[hash].js',
+        },
+      },
+    },
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
     },

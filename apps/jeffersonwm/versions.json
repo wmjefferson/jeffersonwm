@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-28T02:02:59.783Z",
+  "updatedAt": "2026-12-25T06:21:09.558Z",
   "apps": {
     "jeffersonwm": {
       "label": "JeffersonWM",
@@ -8,8 +8,8 @@
     },
     "feed": {
       "label": "Feed",
-      "version": "0.2.13",
-      "updatedAt": "2026-11-08 19:54 PST"
+      "version": "0.2.14",
+      "updatedAt": "2026-12-24 22:15 PST"
     },
     "vermilion": {
       "label": "Vermilion",
@@ -18,8 +18,8 @@
     },
     "tourbillion": {
       "label": "Tourbillion",
-      "version": "0.1.3",
-      "updatedAt": "2026-09-04 11:27 PDT"
+      "version": "0.1.4",
+      "updatedAt": "2026-12-24 22:21 PST"
     },
     "millionfold": {
       "label": "Millionfold",
@@ -28,8 +28,8 @@
     },
     "battalion": {
       "label": "Battalion",
-      "version": "1.3.0",
-      "updatedAt": "2026-09-21 19:09 PDT"
+      "version": "1.3.1",
+      "updatedAt": "2026-12-24 22:16 PST"
     },
     "lionship": {
       "label": "Lionship",
@@ -93,8 +93,8 @@
     },
     "scallions": {
       "label": "Scallions",
-      "version": "0.2.1",
-      "updatedAt": "2026-11-08 20:06 PST"
+      "version": "0.3.0",
+      "updatedAt": "2026-12-15 21:35 PST"
     },
     "gazillions": {
       "label": "Gazillions",
@@ -105,6 +105,11 @@
       "label": "Tylion",
       "version": "0.2.4",
       "updatedAt": "2026-11-27 18:02 PST"
+    },
+    "rebellion": {
+      "label": "Rebellion",
+      "version": "0.1.0",
+      "updatedAt": "2026-12-17 20:58 PST"
     }
   }
 }

@@ -5,7 +5,8 @@ const requireAuth = require('../middleware/auth');
 const { broadcast } = require('../utils/events');
 const { calculateActionImpact } = require('../utils/emotionEngine');
 const { logAuthHistory, resolveAuthUser } = require('../utils/authLogger');
-const { resolveSessionPlayer } = require('../middleware/auth');
+const { resolveSessionPlayer, requireOwner } = require('../middleware/auth');
+const { getObjectsForAction, attachObjectsToRows, setObjectsForAction } = require('../utils/actionObjects');
 
 async function resolveTargetUserId(req) {
   if (req.userId) return req.userId;
@@ -21,24 +22,31 @@ async function resolveTargetUserId(req) {
   return 1;
 }
 
-// GET /api/actions — list all actions, optionally filtered (master + user-scoped)
+// GET /api/actions — list all actions, optionally filtered (master + user-scoped; drafts restricted to owner)
 router.get('/', async (req, res) => {
   try {
-    const { category, time } = req.query;
+    const { category, time, scope } = req.query;
+    const resolved = await resolveSessionPlayer(req);
+    const isOwner = Boolean(resolved?.isOwner);
     const targetUserId = await resolveTargetUserId(req);
 
     let query = 'SELECT * FROM actions WHERE is_active = 1';
     const params = [];
 
-    if (targetUserId === 2) {
-      // Master Template: only global master actions
-      query += ' AND user_id IS NULL';
-    } else if (targetUserId) {
-      // Specific user: global master actions PLUS their personal actions
+    if (isOwner && scope === 'draft') {
+      query += ' AND user_id IS NULL AND is_draft = 1';
+    } else if (isOwner && scope === 'all') {
       query += ' AND (user_id IS NULL OR user_id = ?)';
+      params.push(targetUserId || 1);
+    } else if (targetUserId === 2) {
+      // Master Template: only global master actions
+      query += ' AND user_id IS NULL AND is_draft = 0';
+    } else if (targetUserId) {
+      // Specific user: global master actions (non-draft) PLUS their personal actions
+      query += ' AND ((user_id IS NULL AND is_draft = 0) OR user_id = ?)';
       params.push(targetUserId);
     } else {
-      query += ' AND user_id IS NULL';
+      query += ' AND user_id IS NULL AND is_draft = 0';
     }
 
     if (category) {
@@ -56,8 +64,51 @@ router.get('/', async (req, res) => {
         } catch { return true; }
       });
     }
-    res.json(filtered);
+    const withObjects = await attachObjectsToRows(filtered);
+    res.json(withObjects);
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/actions/objects — list all canonical drawable objects & sprite coordinates
+router.get('/objects', async (req, res) => {
+  try {
+    const [rows] = await db.execute(
+      'SELECT object_key, label, sprite_sheet, sprite_x, sprite_y, sprite_w, sprite_h FROM objects ORDER BY label ASC'
+    );
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/actions/autocomplete — search master, personal, and draft action possibilities as user types
+router.get('/autocomplete', requireAuth, async (req, res) => {
+  try {
+    const rawQ = String(req.query.q || '').trim();
+    if (!rawQ) return res.json([]);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 15, 1), 30);
+    const qLower = rawQ.toLowerCase();
+    const containsPattern = `%${qLower}%`;
+    const prefixPattern = `${qLower}%`;
+
+    const [rows] = await db.execute(
+      `SELECT id, user_id, action_id, label, category, is_draft,
+              energy_delta, stress_delta, money_delta, social_delta,
+              health_delta, hygiene_delta, fun_delta, discipline_delta, time_minutes
+       FROM actions
+       WHERE is_active = 1
+         AND (user_id IS NULL OR user_id = ?)
+         AND LOWER(label) LIKE ?
+       ORDER BY is_draft ASC, (LOWER(label) LIKE ?) DESC, (user_id IS NOT NULL) DESC, label ASC
+       LIMIT ?`,
+      [req.userId, containsPattern, prefixPattern, limit]
+    );
+
+    res.json(rows);
+  } catch (err) {
+    console.error('Autocomplete error:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -192,11 +243,14 @@ router.post('/:actionId/perform', requireAuth, async (req, res) => {
 
     const gameEngine = require('../utils/gameEngine');
     const levelResult = await gameEngine.checkLevelUp(req.userId);
+    const actionObjects = await getObjectsForAction(action.action_id);
 
     broadcast({
       type: 'action_performed',
+      action_id: action.action_id,
       action: action.label,
       category: action.category,
+      objects: actionObjects,
       xpEarned,
       goldEarned,
       timestamp: new Date().toISOString()
@@ -205,7 +259,9 @@ router.post('/:actionId/perform', requireAuth, async (req, res) => {
     const [[updatedPlayer]] = await db.execute('SELECT * FROM player WHERE id = ?', [req.userId]);
     res.json({
       success: true,
+      action_id: action.action_id,
       action: action.label,
+      objects: actionObjects,
       xpEarned,
       goldEarned,
       leveledUp: levelResult.leveled_up,
@@ -528,10 +584,22 @@ router.post('/log', requireAuth, async (req, res) => {
       }
     }
 
+    if (req.body.log_to_feed || !action_id) {
+      const feedMsg = note ? `${finalLabel} - ${note}` : finalLabel;
+      await db.execute(
+        'INSERT INTO activity_feed (user_id, type, message, icon, xp_earned, gold_earned) VALUES (?, ?, ?, ?, ?, ?)',
+        [req.userId, 'action', feedMsg, '✍️', 0, 0]
+      );
+    }
+
+    const actionObjects = await getObjectsForAction(finalActionId);
+
     broadcast({
       type: 'action_logged',
+      action_id: finalActionId,
       action: finalLabel,
       category: finalCat,
+      objects: actionObjects,
       performed_at: performed_at || new Date().toISOString(),
       timestamp: new Date().toISOString()
     });
@@ -542,6 +610,7 @@ router.post('/log', requireAuth, async (req, res) => {
       action_id: finalActionId,
       action_label: finalLabel,
       category: finalCat,
+      objects: actionObjects,
       performed_at: performed_at || new Date().toISOString(),
       player: updatedPlayer
     });
@@ -622,7 +691,7 @@ router.post('/log/:id/undo', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/actions — create a new action (admin or owner only)
+// POST /api/actions — create a new action
 router.post('/', requireAuth, async (req, res) => {
   try {
     const { label, category, energy_delta, stress_delta, money_delta, social_delta, health_delta, hygiene_delta, fun_delta, discipline_delta, time_minutes, location, time_of_day, repeatable, related_motives, needs, prerequisites } = req.body;
@@ -632,17 +701,44 @@ router.post('/', requireAuth, async (req, res) => {
     if (existing) return res.status(409).json({ error: 'Action with this ID already exists' });
     const isGlobal = Boolean(req.body.is_global && req.isOwner);
     const assignedUserId = isGlobal ? null : req.userId;
+    const isDraft = (isGlobal && req.isOwner && req.body.is_draft) ? 1 : 0;
     await db.execute(
-      `INSERT INTO actions (user_id, action_id, label, category, energy_delta, stress_delta, money_delta, social_delta, health_delta, hygiene_delta, fun_delta, discipline_delta, time_minutes, location, time_of_day, repeatable, related_motives, needs, prerequisites)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO actions (user_id, action_id, label, category, energy_delta, stress_delta, money_delta, social_delta, health_delta, hygiene_delta, fun_delta, discipline_delta, time_minutes, location, time_of_day, repeatable, is_draft, related_motives, needs, prerequisites)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         assignedUserId, action_id, label, category, energy_delta||0, stress_delta||0, money_delta||0, social_delta||0, health_delta||0, hygiene_delta||0, fun_delta||0, discipline_delta||0,
-        time_minutes||5, location||'any', JSON.stringify(time_of_day||['any']), repeatable?1:0, JSON.stringify(related_motives||[]), JSON.stringify(needs||[]), JSON.stringify(prerequisites||[])
+        time_minutes||5, location||'any', JSON.stringify(time_of_day||['any']), repeatable?1:0, isDraft, JSON.stringify(related_motives||[]), JSON.stringify(needs||[]), JSON.stringify(prerequisites||[])
       ]
     );
+    if (Array.isArray(req.body.objects)) {
+      await setObjectsForAction(action_id, req.body.objects);
+    }
     const [[created]] = await db.execute('SELECT * FROM actions WHERE action_id = ?', [action_id]);
-    res.json(created);
+    const [createdWithObjects] = await attachObjectsToRows([created]);
+    res.json(createdWithObjects);
   } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// PATCH /api/actions/:actionId/draft — move an action between Master and Draft lists (Owner only)
+router.patch('/:actionId/draft', requireAuth, requireOwner, async (req, res) => {
+  try {
+    const [[existing]] = await db.execute('SELECT * FROM actions WHERE action_id = ?', [req.params.actionId]);
+    if (!existing) return res.status(404).json({ error: 'Action not found' });
+
+    const nextDraft = req.body.is_draft !== undefined
+      ? (req.body.is_draft ? 1 : 0)
+      : (existing.is_draft ? 0 : 1);
+
+    await db.execute(
+      'UPDATE actions SET is_draft = ?, user_id = NULL WHERE action_id = ?',
+      [nextDraft, req.params.actionId]
+    );
+
+    const [[updated]] = await db.execute('SELECT * FROM actions WHERE action_id = ?', [req.params.actionId]);
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // PUT /api/actions/:actionId — update an action
@@ -651,8 +747,11 @@ router.put('/:actionId', requireAuth, async (req, res) => {
     const [[existing]] = await db.execute('SELECT * FROM actions WHERE action_id = ?', [req.params.actionId]);
     if (!existing) return res.status(404).json({ error: 'Action not found' });
     const d = req.body;
+    const nextDraft = (req.isOwner && d.is_draft !== undefined)
+      ? (d.is_draft ? 1 : 0)
+      : existing.is_draft;
     await db.execute(
-      `UPDATE actions SET label=?, category=?, energy_delta=?, stress_delta=?, money_delta=?, social_delta=?, health_delta=?, hygiene_delta=?, fun_delta=?, discipline_delta=?, time_minutes=?, location=?, time_of_day=?, repeatable=? WHERE action_id=?`,
+      `UPDATE actions SET label=?, category=?, energy_delta=?, stress_delta=?, money_delta=?, social_delta=?, health_delta=?, hygiene_delta=?, fun_delta=?, discipline_delta=?, time_minutes=?, location=?, time_of_day=?, repeatable=?, is_draft=? WHERE action_id=?`,
       [
         d.label??existing.label, d.category??existing.category,
         d.energy_delta??existing.energy_delta, d.stress_delta??existing.stress_delta, d.money_delta??existing.money_delta, d.social_delta??existing.social_delta,
@@ -660,11 +759,16 @@ router.put('/:actionId', requireAuth, async (req, res) => {
         d.time_minutes??existing.time_minutes, d.location??existing.location,
         d.time_of_day ? JSON.stringify(d.time_of_day) : (typeof existing.time_of_day === 'string' ? existing.time_of_day : JSON.stringify(existing.time_of_day)),
         d.repeatable!==undefined ? (d.repeatable?1:0) : existing.repeatable,
+        nextDraft,
         req.params.actionId
       ]
     );
+    if (Array.isArray(d.objects)) {
+      await setObjectsForAction(req.params.actionId, d.objects);
+    }
     const [[updated]] = await db.execute('SELECT * FROM actions WHERE action_id = ?', [req.params.actionId]);
-    res.json(updated);
+    const [updatedWithObjects] = await attachObjectsToRows([updated]);
+    res.json(updatedWithObjects);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 

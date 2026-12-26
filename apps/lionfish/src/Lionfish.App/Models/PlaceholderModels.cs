@@ -80,6 +80,10 @@ public partial class KeyMapping : ObservableObject
     // Google Docs Highlight properties
     [ObservableProperty] private string _googleDocsHighlightColor = "Yellow";
 
+    // Mouse properties
+    [ObservableProperty] private string _mouseButton = "Left";
+    [ObservableProperty] private bool _holdMouseButton;
+
     partial void OnTargetKeyChanged(string value) => UpdateActionAssignment();
     partial void OnIsCtrlChanged(bool value) => UpdateActionAssignment();
     partial void OnIsShiftChanged(bool value) => UpdateActionAssignment();
@@ -94,12 +98,15 @@ public partial class KeyMapping : ObservableObject
     partial void OnMediaCommandChanged(string value) => UpdateActionAssignment();
     partial void OnSelectedMacroNameChanged(string value) => UpdateActionAssignment();
     partial void OnGoogleDocsHighlightColorChanged(string value) => UpdateActionAssignment();
+    partial void OnMouseButtonChanged(string value) => UpdateActionAssignment();
+    partial void OnHoldMouseButtonChanged(bool value) => UpdateActionAssignment();
 
     public void UpdateActionAssignment()
     {
         ActionAssignment = ActionType switch
         {
             "Keystroke" => BuildKeystrokeSummary(),
+            "Mouse" => BuildMouseSummary(),
             "Text" => string.IsNullOrEmpty(TextValue) ? "Type: (Empty)" : $"Type: {(TextValue.Length > 20 ? TextValue[..17] + "..." : TextValue)}",
             "Launch" => string.IsNullOrEmpty(LaunchTarget) ? "Launch: (Not set)" : $"Launch: {System.IO.Path.GetFileName(LaunchTarget)}",
             "Media" => $"Media: {MediaCommand}",
@@ -130,6 +137,15 @@ public partial class KeyMapping : ObservableObject
         }
         return parts.Count > 0 ? $"Keystroke: {string.Join(" + ", parts)}" : "Keystroke: (None)";
     }
+
+    private string BuildMouseSummary() => MouseButton switch
+    {
+        "Left" => HoldMouseButton ? "Mouse: Left Click (Hold)" : "Mouse: Left Click",
+        "Right" => HoldMouseButton ? "Mouse: Right Click (Hold)" : "Mouse: Right Click",
+        "Middle" => HoldMouseButton ? "Mouse: Middle Click (Hold)" : "Mouse: Middle Click",
+        "DoubleLeft" => "Mouse: Double Left Click",
+        _ => $"Mouse: {MouseButton}"
+    };
 
     public CoreMapping ToCoreMapping()
     {
@@ -181,6 +197,13 @@ public partial class KeyMapping : ObservableObject
                     }).ToList()
                 },
                 "GoogleDocsHighlight" => SequenceAction.GoogleDocsHighlightColor(GoogleDocsHighlightColor),
+                "Mouse" => new MouseAction
+                {
+                    Button = Enum.TryParse<Lionfish.Core.Actions.MouseButton>(MouseButton, true, out var mb)
+                        ? mb
+                        : Lionfish.Core.Actions.MouseButton.Left,
+                    HoldWhilePressed = HoldMouseButton
+                },
                 _ => null
 
             };
@@ -266,6 +289,12 @@ public partial class KeyMapping : ObservableObject
                 int rightArrows = seq.Steps.Count(s => s.Key == VirtualKeyCode.Right);
                 model.GoogleDocsHighlightColor = GoogleDocsColorFromIndex(rightArrows);
             }
+        }
+        else if (core.Action is MouseAction msa)
+        {
+            model.ActionType = "Mouse";
+            model.MouseButton = msa.Button.ToString();
+            model.HoldMouseButton = msa.HoldWhilePressed;
         }
 
         model.UpdateActionAssignment();

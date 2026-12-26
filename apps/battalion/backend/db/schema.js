@@ -59,6 +59,7 @@ async function initDatabase() {
   try { await db.execute('ALTER TABLE player ADD COLUMN notifications_enabled TINYINT(1) DEFAULT 0'); } catch (e) {}
   try { await db.execute("ALTER TABLE player ADD COLUMN notification_interval VARCHAR(20) DEFAULT '2h'"); } catch (e) {}
   try { await db.execute("ALTER TABLE player ADD COLUMN notification_time VARCHAR(50) DEFAULT '09:00'"); } catch (e) {}
+  try { await db.execute('ALTER TABLE player ADD COLUMN widget_panel_config JSON DEFAULT NULL'); } catch (e) {}
 
   await db.execute(`
     CREATE TABLE IF NOT EXISTS tasks (
@@ -298,13 +299,49 @@ async function initDatabase() {
     } catch (e) {}
   }
 
-  // Scoping for custom actions (NULL = global master action, INT = user personal action)
+  // Scoping for custom actions (NULL = global master/draft action, INT = user personal action)
   try {
     await db.execute('ALTER TABLE actions ADD COLUMN user_id INT NULL DEFAULT NULL AFTER id');
   } catch (e) {}
   try {
     await db.execute('ALTER TABLE actions ADD INDEX idx_actions_user_id (user_id)');
   } catch (e) {}
+  try {
+    await db.execute('ALTER TABLE actions ADD COLUMN is_draft TINYINT(1) NOT NULL DEFAULT 0 AFTER is_active');
+  } catch (e) {}
+  try {
+    await db.execute('ALTER TABLE actions ADD INDEX idx_actions_draft (is_draft)');
+  } catch (e) {}
+
+  // ─── Action Objects & Sprite Atlas Coordinates ────────────────────
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS objects (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      object_key VARCHAR(100) UNIQUE NOT NULL,
+      label VARCHAR(120) NOT NULL,
+      sprite_sheet VARCHAR(120) DEFAULT NULL,
+      sprite_x INT DEFAULT NULL,
+      sprite_y INT DEFAULT NULL,
+      sprite_w INT DEFAULT 20,
+      sprite_h INT DEFAULT 20,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS action_objects (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      action_id VARCHAR(100) NOT NULL,
+      object_key VARCHAR(100) NOT NULL,
+      sort_order INT NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY unique_action_object (action_id, object_key),
+      INDEX idx_ao_action_id (action_id),
+      INDEX idx_ao_object_key (object_key),
+      CONSTRAINT fk_ao_action FOREIGN KEY (action_id) REFERENCES actions(action_id) ON DELETE CASCADE ON UPDATE CASCADE,
+      CONSTRAINT fk_ao_object FOREIGN KEY (object_key) REFERENCES objects(object_key) ON DELETE CASCADE ON UPDATE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
 
   // Adjust achievements unique key from key-only to (user_id, `key`)
   try {

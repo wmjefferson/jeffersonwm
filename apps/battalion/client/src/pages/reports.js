@@ -1,4 +1,4 @@
-import { actions as actionsApi, emotions as emotionsApi } from '../utils/api.js';
+import { actions as actionsApi, emotions as emotionsApi, tasks as tasksApi } from '../utils/api.js';
 import { showToast, navigate } from '../main.js';
 
 let actionLog = [];
@@ -34,15 +34,15 @@ function downloadBlob(blob, filename) {
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
 }
 
-export async function renderReports(container) {
+export async function renderReports(container, options = {}) {
+  const { embedded = false, onClear = null } = options;
   container.innerHTML = `
-    <div class="header">
-      <div class="header__content" style="max-width:900px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+    <div class="header" style="margin-bottom:14px;">
+      <div class="header__content" style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
-          <h1 class="header__title">📊 Reports & Analytics</h1>
-          <div class="header__subtitle">View history and stats</div>
+          <h1 class="header__title" style="margin:0; font-size:16px;">📊 Reports & Analytics</h1>
         </div>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <button class="btn btn--sm" id="btn-create-log" style="background:#10b981; color:#fff; border:none; font-weight:500;" title="Create a new log entry">➕ Create Log</button>
           
           <div style="position:relative; display:inline-block;" id="export-dropdown-wrap">
@@ -60,17 +60,42 @@ export async function renderReports(container) {
             </div>
           </div>
 
-          <button class="btn btn--ghost btn--sm" id="btn-back" title="Back to Dashboard">◀ Dashboard</button>
+          ${embedded ? '' : '<button class="btn btn--ghost btn--sm" id="btn-back" title="Back to Dashboard">◀ Dashboard</button>'}
         </div>
       </div>
     </div>
     
-    <div class="container" style="max-width:900px;">
+    <div class="container" style="width:100%;">
       <div style="text-align:center; padding:40px; color:#888;" id="reports-loading">
         Loading data...
       </div>
       <div id="reports-content" style="display:none; gap:20px; flex-direction:column;">
         
+        <!-- Clear / Reset History Row -->
+        <div id="analytics-clear-bar" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:10px 12px; background:#fff; border:1px solid #e2e8f0; border-radius:6px; font-size:12px;">
+          <strong style="font-size:12px;">🗑️ Clear:</strong>
+          <select id="clear-timeframe" style="font-size:12px; padding:4px 8px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; cursor:pointer;">
+            <option value="1hour">Last 1 Hour</option>
+            <option value="6hours">Last 6 Hours</option>
+            <option value="1day">Last 1 Day</option>
+            <option value="2days">Last 2 Days</option>
+            <option value="3days" selected>Last 3 Days</option>
+            <option value="7days">Last 7 Days</option>
+            <option value="all">All Time</option>
+          </select>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="clear-type-chk" value="actions" checked /> Actions</label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="clear-type-chk" value="emotions" checked /> Emotions</label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="clear-type-chk" value="quests" /> Quests</label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="clear-type-chk" value="habits" /> Habits</label>
+            <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="clear-type-chk" value="mood" /> Mood</label>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; padding-left:8px; border-left:1px solid #e2e8f0;" title="Also undo XP, gold, and stat changes for deleted items">
+            <input type="checkbox" id="chk-revert-stats" /> Revert Stats
+          </label>
+          <button type="button" id="btn-clear-selected" class="btn btn--danger btn--sm" style="margin-left:auto; padding:4px 10px; font-size:12px;">Delete Selected</button>
+        </div>
+
         <!-- Action History -->
         <div class="section">
           <div class="section__header" style="display:flex; justify-content:space-between; align-items:center;">
@@ -96,7 +121,7 @@ export async function renderReports(container) {
         </div>
 
         <!-- Emotion History -->
-        <div class="section" style="border-left:3px solid #7c3aed;">
+        <div class="section">
           <div class="section__header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
               <h2 class="section__title">💭 Emotion History</h2>
@@ -104,10 +129,6 @@ export async function renderReports(container) {
             </div>
             <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
               <button class="btn btn--ghost btn--sm" id="btn-export-emotions-quick" title="Export emotions as JSON">⬇ Export Emotions</button>
-              <span class="text-muted" style="margin-left:4px;">Clear:</span>
-              <button class="btn btn--sm btn--danger btn-clear-emotions" data-days="1">1 Day</button>
-              <button class="btn btn--sm btn--danger btn-clear-emotions" data-days="2">2 Days</button>
-              <button class="btn btn--sm btn--danger btn-clear-emotions" data-days="3">3 Days</button>
             </div>
           </div>
           <div style="max-height:400px; overflow-y:auto; background:#fff; border:1px solid #e2e8f0; border-radius:6px;">
@@ -377,20 +398,47 @@ export async function renderReports(container) {
     }
   });
 
-  // Bind bulk clearance event listeners
-  container.querySelectorAll('.btn-clear-emotions').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const days = parseInt(btn.getAttribute('data-days'));
-      if (confirm(`Are you sure you want to delete all emotion logs from the last ${days} day(s)?`)) {
-        try {
-          await emotionsApi.clearLogs(days);
-          showToast(`Logs from the last ${days} day(s) cleared`, 'success');
-          await loadData();
-        } catch (err) {
-          showToast('Failed to clear logs: ' + err.message, 'error');
-        }
+  // Clear selected history types by timeframe
+  const clearBtn = document.getElementById('btn-clear-selected');
+  const typeCheckboxes = [...container.querySelectorAll('.clear-type-chk')];
+  const syncClearButtonState = () => {
+    if (clearBtn) clearBtn.disabled = !typeCheckboxes.some(c => c.checked);
+  };
+  typeCheckboxes.forEach(c => c.addEventListener('change', syncClearButtonState));
+  syncClearButtonState();
+
+  clearBtn?.addEventListener('click', async () => {
+    const mode = document.getElementById('clear-timeframe')?.value || '3days';
+    const timeframeLabel = document.getElementById('clear-timeframe')?.selectedOptions[0]?.textContent || mode;
+    const types = typeCheckboxes.filter(c => c.checked).map(c => c.value);
+    if (types.length === 0) {
+      showToast('Select at least one type to delete', 'warning');
+      return;
+    }
+
+    const revertStats = Boolean(document.getElementById('chk-revert-stats')?.checked);
+    const typeLabels = { actions: 'Actions', emotions: 'Emotions', quests: 'Quests', habits: 'Habits', mood: 'Mood' };
+    const summaryList = types.map(t => typeLabels[t] || t).join(', ');
+    const revertText = revertStats ? ' and revert stats' : '';
+    const promptMsg = mode === 'all'
+      ? `Delete ALL ${summaryList} across All Time${revertText}? This cannot be undone.`
+      : `Delete ${summaryList} from ${timeframeLabel}${revertText}?`;
+
+    if (!confirm(promptMsg)) return;
+
+    clearBtn.disabled = true;
+    try {
+      const res = await tasksApi.clear({ mode, types, revertStats });
+      showToast(`Cleared ${summaryList} (${timeframeLabel})${revertStats ? ' + stats reverted' : ''}`, 'success');
+      if (typeof onClear === 'function' && res?.player) {
+        onClear(res.player);
       }
-    });
+      await loadData();
+    } catch (err) {
+      showToast('Clear failed: ' + err.message, 'error');
+    } finally {
+      syncClearButtonState();
+    }
   });
 
   // Bind individual delete event listeners via delegation on tbody

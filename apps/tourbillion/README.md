@@ -6,13 +6,10 @@
 
 Tourbillion is a standalone browser screensaver app inside the JeffersonWM app family.
 
-It currently includes these animation modes:
-- Starfield
-- Matrix
-- Mystify
-- Pipes
-- Toasters
-- Trains
+Active animation mode:
+- Starfield (Stars)
+
+Legacy mode modules (`matrix`, `mystify`, `pipes`, `toasters`, `trains`) remain in `src/modes/` for potential future use.
 
 ## Local development
 

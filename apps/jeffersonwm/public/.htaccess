@@ -16,6 +16,8 @@ RewriteRule ^clio(/.*)?$ /underconstruction?site=clionidae [R=302,L]
 RewriteRule ^clionidae(/.*)?$ /underconstruction?site=clionidae [R=302,L]
 RewriteRule ^mill(/.*)?$ /underconstruction?site=millionfold [R=302,L]
 RewriteRule ^millionfold(/.*)?$ /underconstruction?site=millionfold [R=302,L]
+RewriteRule ^reb(/.*)?$ /underconstruction?site=rebellion [R=302,L]
+RewriteRule ^rebellion(/.*)?$ /underconstruction?site=rebellion [R=302,L]
 RewriteRule ^verm(/.*)?$ /underconstruction?site=vermilion [R=302,L]
 RewriteRule ^vermilion(/.*)?$ /underconstruction?site=vermilion [R=302,L]
 
@@ -55,6 +57,11 @@ RewriteRule ^jeffersonwm(/.*)?$ /jeffersonwm/index.html [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^lionship(/.*)?$ /lionship/index.html [L]
+
+# Rebellion app routing (paused behind /underconstruction above)
+# RewriteCond %{REQUEST_FILENAME} !-f
+# RewriteCond %{REQUEST_FILENAME} !-d
+# RewriteRule ^rebellion(/.*)?$ /rebellion/index.html [L]
 
 # Battalion app routing split
 # 1. Landing page paused; send battalion root straight to /home

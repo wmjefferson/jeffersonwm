@@ -1,0 +1,10 @@
+{
+  "application": "Antigravity",
+  "model": "Gemini Helium",
+  "thinking": "High",
+  "title": "Antigravity · Gemini Helium · High — Jeffershizzle / Bluebill Systems redesign, index and about pages, and fade polish",
+  "content": "<p>Paused a focused dev style and structure pass on Jeffershizzle (display-named <strong>bluebill systems dotcom.</strong>), reshaping navigation around a quieter landing page, new index and about routes, and smoother page transitions.</p><ul><li><strong>Rebrand, Metadata &amp; Minimal Banners:</strong> Renamed display titles to <code>bluebill systems dotcom.</code> (keeping existing URLs and image API intact), updated descriptions to <em>\"jeffershizzle dotcom is an archive.\"</em>, and temporarily hid <code>browse.</code> and <code>Jefferson Williams</code> across all pages for later return.</li><li><strong>Landing, Index &amp; About Structure:</strong> Replaced the centered landing rectangle with the top-left title (clicking on landing fades in a new random background image without reloading the page) and bottom-left <code>enter.</code> linking to the new <code>#/index</code> page. Added matching <code>48pt</code> responsive links for <em>\"the jeffershizzle mid-year disposable camera retrospective.\"</em> (<code>#/enter</code>) and <code>about.</code> (<code>#/about</code>, with <code>back.</code> returning to <code>#/index</code>), plus plain-text <code>index.</code> at bottom left.</li><li><strong>Typography, Entry Galleries &amp; Smooth Fades:</strong> Tested Slabo 13px, Roboto Slab, Sanchez, Patua One, and Arvo before settling on Source Serif 4 at weight <code>600</code> (<code>20px</code> banners), widened entry <code>001</code> and its enlarged views to <code>85%</code> with inline captions directly underneath, moved gallery category labels bottom right in dark gray (<code>#666</code>, <code>20px</code>), and unified <code>0.25s</code> page fades with <code>img.decode()</code>, <code>will-change: opacity</code>, and reduced layout reflows.</li></ul>",
+  "url": "https://jeffershizzle.com/",
+  "source": "manual",
+  "external_id": "jeffershizzle-bluebill-index-about-fades-2026-12-22"
+}

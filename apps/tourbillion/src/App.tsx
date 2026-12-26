@@ -37,12 +37,24 @@ import type {
 
 const SETTINGS_STORAGE_KEY = 'tourbillion:settings';
 
+function normalizeSettings(raw: Partial<TourbillionSettings>): TourbillionSettings {
+  return {
+    ...INITIAL_SETTINGS,
+    ...raw,
+    mode: 'starfield',
+  };
+}
+
 function loadStoredSettings(): TourbillionSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return { ...INITIAL_SETTINGS, ...parsed };
+      const normalized = normalizeSettings(parsed);
+      if (parsed?.mode !== 'starfield') {
+        saveStoredSettings(normalized);
+      }
+      return normalized;
     }
   } catch {
     // Ignore error
@@ -85,7 +97,7 @@ export default function App() {
 
   const updateSetting = useCallback(<K extends keyof TourbillionSettings>(key: K, value: TourbillionSettings[K]) => {
     setSettings((prev) => {
-      const next = { ...prev, [key]: value };
+      const next = normalizeSettings({ ...prev, [key]: value });
       saveStoredSettings(next);
       try {
         broadcastRef.current?.postMessage({ type: 'UPDATE_SETTINGS', settings: next });
@@ -98,7 +110,7 @@ export default function App() {
 
   const updateSettings = useCallback((partial: Partial<TourbillionSettings>) => {
     setSettings((prev) => {
-      const next = { ...prev, ...partial };
+      const next = normalizeSettings({ ...prev, ...partial });
       saveStoredSettings(next);
       try {
         broadcastRef.current?.postMessage({ type: 'UPDATE_SETTINGS', settings: next });
@@ -116,7 +128,7 @@ export default function App() {
 
       channel.onmessage = (event) => {
         if (event.data?.type === 'UPDATE_SETTINGS' && event.data?.settings) {
-          setSettings(event.data.settings);
+          setSettings(normalizeSettings(event.data.settings));
         }
       };
     }
@@ -125,7 +137,7 @@ export default function App() {
       if (e.key === SETTINGS_STORAGE_KEY && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
-          setSettings((prev) => ({ ...prev, ...parsed }));
+          setSettings((prev) => normalizeSettings({ ...prev, ...parsed }));
         } catch {
           // Ignore
         }

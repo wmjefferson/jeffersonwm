@@ -115,6 +115,21 @@ export const player = {
       method: 'PUT',
       body: JSON.stringify(data)
     });
+  },
+
+  getWidgetPanel() {
+    return api('/player/widget-panel');
+  },
+
+  getActivity(limit = 50) {
+    return api(`/player/activity?limit=${encodeURIComponent(limit)}`);
+  },
+
+  saveWidgetPanel(data) {
+    return api('/player/widget-panel', {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
   }
 };
 
@@ -152,6 +167,13 @@ export const tasks = {
 
   resetDaily() {
     return api('/tasks/reset-daily', { method: 'POST' });
+  },
+
+  clear({ mode, types, revertStats = false }) {
+    return api('/tasks/clear', {
+      method: 'POST',
+      body: JSON.stringify({ mode, types, revert_stats: Boolean(revertStats) })
+    });
   }
 };
 
@@ -218,12 +240,25 @@ export const minigames = {
 // ─── Actions (RPG System) ───────────────────────────────────────────
 
 export const actions = {
-  getAll(category, time) {
+  getAll(category, time, scope) {
     const params = new URLSearchParams();
     if (category) params.set('category', category);
     if (time) params.set('time', time);
+    if (scope) params.set('scope', scope);
     const qs = params.toString();
     return api(`/actions${qs ? '?' + qs : ''}`);
+  },
+
+  autocomplete(q, limit = 15) {
+    const params = new URLSearchParams({ q, limit: String(limit) });
+    return api(`/actions/autocomplete?${params.toString()}`);
+  },
+
+  setDraft(actionId, isDraft) {
+    return api(`/actions/${actionId}/draft`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_draft: Boolean(isDraft) })
+    });
   },
 
   perform(actionId) {

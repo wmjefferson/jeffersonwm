@@ -256,6 +256,26 @@ function startNotificationScheduler() {
   }, 60000);
 }
 
+/**
+ * Point the top-bar account name link to Central Auth (owner/admin) or JeffersonWM Account (user).
+ * @param {HTMLAnchorElement|null} nameEl
+ * @param {object} authCheck
+ */
+export function applyAccountLink(accountEl, authCheck) {
+  if (!accountEl || !authCheck?.authenticated) return;
+  const activeUsername = authCheck.actingPlayer?.username || authCheck.player?.username;
+  if (activeUsername) accountEl.textContent = activeUsername;
+  const isAdminOrOwner = Boolean(
+    authCheck.isOwner ||
+    authCheck.player?.role === 'owner' ||
+    authCheck.player?.role === 'admin'
+  );
+  accountEl.href = isAdminOrOwner
+    ? 'https://auth.jeffersonwm.com/home'
+    : 'https://jeffersonwm.com/account/';
+  accountEl.title = isAdminOrOwner ? 'Open Central Auth' : 'Open JeffersonWM Account';
+}
+
 function triggerCheckInNotification() {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   new Notification("⚔️ Battalion Reminder", {

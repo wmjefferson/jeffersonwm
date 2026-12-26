@@ -33,6 +33,8 @@ const appRegistry = {
   scallions: app('Scallions', 'scallions', 'scallions'),
   scallion: app('Scallions', 'scallions', 'scallions'),
   scall: app('Scallions', 'scallions', 'scallions'),
+  rebellion: app('Rebellion', 'rebellion', 'rebellion'),
+  reb: app('Rebellion', 'rebellion', 'rebellion'),
 };
 
 function app(label, slug, remotePath, distSubdir = 'dist') {

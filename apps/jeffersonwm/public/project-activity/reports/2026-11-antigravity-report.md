@@ -97,7 +97,7 @@ This report provides a comprehensive summary of all feature development, system 
 | **Millionfold** | `v0.1.5+` | Widened `576px` left panel and `HoverHint` contextual tooltips across all pipeline/rename controls |
 | **Perihelion** | `v1.9.2+` | Staging default-collapsed transforms, `Back` button, unstage-on-clear behavior, shared `Merged` library cleanup |
 | **Pygmalion** | `v0.1.0` | Stop-and-go TV emulator visual verification, media audio/wallpaper population |
-| **Stallioneer** | `v0.1.4+` | `ANY | ALL` match mode option |
+| **Stallioneer** | `v0.1.4+` | `ANY / ALL` match mode option |
 | **Lionfish** | current build | SmartScreen signing investigation for standalone executable |
 | **Billionaire** | `v0.3.0` | Stable — no new changes this month |
 | **Battalion** | `v1.3.0` / Android `v1.0.0` | Stable — no new changes this month |

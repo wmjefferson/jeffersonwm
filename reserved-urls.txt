@@ -22,6 +22,7 @@ copy
 auth
 multimillion
 pygmalion
+rebellion
 
 # Public Pages & Sections
 account

@@ -113,6 +113,26 @@
                 android:resource="@xml/battalion_shortcut_widget_info" />
         </receiver>
 
+        <!-- BattalionPanelWidget: web-customizable multi-button action panel -->
+        <receiver
+            android:name=".BattalionPanelWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.jeffersonwm.battalion.SYNC_PANEL" />
+                <action android:name="com.jeffersonwm.battalion.TRIGGER_PANEL_ITEM" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/battalion_panel_widget_info" />
+        </receiver>
+
+        <!-- RemoteViewsService backing the GridView inside BattalionPanelWidget -->
+        <service
+            android:name=".BattalionPanelService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
     </application>
 
 </manifest>

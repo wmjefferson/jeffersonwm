@@ -452,6 +452,42 @@
                                 </Border>
                             </StackPanel>
 
+                            <!-- 8. MOUSE CLICK ACTION FORM -->
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedMapping.ActionType}" Value="Mouse">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+
+                                <TextBlock Text="Mouse Button" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                <ComboBox ItemsSource="{Binding MouseButtons}" SelectedItem="{Binding SelectedMapping.MouseButton}" Margin="0,0,0,10"/>
+
+                                <CheckBox Content="Hold button while keypad key is pressed (drag mode)"
+                                          IsChecked="{Binding SelectedMapping.HoldMouseButton}"
+                                          Margin="0,0,0,12">
+                                    <CheckBox.Style>
+                                        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMapping.MouseButton}" Value="DoubleLeft">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </CheckBox.Style>
+                                </CheckBox>
+
+                                <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10">
+                                    <TextBlock Text="Clicks at the current cursor position without affecting your physical mouse or trackpad."
+                                               TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                </Border>
+                            </StackPanel>
+
                         </StackPanel>
                     </ScrollViewer>
 

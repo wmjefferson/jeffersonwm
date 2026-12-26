@@ -1,34 +1,26 @@
-import { ChangeEvent, CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { attachHistory, fields, type History, type CreditBadge } from './attribution';
+import { type ReactNode, ChangeEvent, CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, pointerWithin, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
-  ArrowDown,
-  ArrowUp,
-  Briefcase,
-  Clock,
-  Code,
   ChevronDown,
   ChevronUp,
   Pencil,
-  ExternalLink,
-  FileText,
-  Github,
-  Info,
-  Linkedin,
-  MessageSquare,
   Pin,
   PinOff,
-  RefreshCw,
-  Share2,
   Trash2,
-  Trophy,
   SwatchBook,
 } from 'lucide-react';
 
-type FeedView = 'all' | 'releases' | 'manual';
 type RichEditorTab = 'write' | 'preview';
 
 interface FeedItem {
+  history?: History;
+  github_credit?: string | null;
+  external_id?: string | null;
   id: number;
   title: string;
   content: string | null;
@@ -107,6 +99,9 @@ interface PostFormState {
   source: string;
   url: string;
   publishAt: string;
+  application: string;
+  model: string;
+  thinking: string;
   appName: string;
   version: string;
   highlights: string;
@@ -126,7 +121,6 @@ const inferredFeedApiBase =
     ? 'https://api-feed.jeffersonwm.com'
     : '';
 const FEED_API_BASE = (import.meta.env.VITE_API_BASE_URL || inferredFeedApiBase).replace(/\/$/, '');
-const FEED_ATOM_URL = `${FEED_API_BASE}/atom.xml`;
 const FEED_TIMEZONE = 'America/Los_Angeles';
 const WEEK_SUMMARY_PRIMARY_STYLE_ID = 'compact-plain-bullets';
 const WEEK_SUMMARY_HIDDEN_MARKER = '<!-- feed-summary-hidden -->';
@@ -240,6 +234,9 @@ const defaultPostState = (): PostFormState => ({
   source: 'log',
   url: '',
   publishAt: getPacificDateInputValue(),
+  application: '',
+  model: '',
+  thinking: '',
   appName: '',
   version: '',
   highlights: '',
@@ -269,24 +266,6 @@ const ENTRY_TINT_VALUES = new Set<string>(ENTRY_TINT_OPTIONS.map((option) => opt
 
 function apiUrl(path: string) {
   return `${FEED_API_BASE}${path}`;
-}
-
-function formatRefreshErrorMessage(details: string) {
-  const normalized = details.trim();
-  if (!normalized) {
-    return 'Could not refresh GitHub feed right now.';
-  }
-
-  const lower = normalized.toLowerCase();
-  if (lower.includes('gateway time-out') || lower.includes('timed out') || lower.includes('timeout')) {
-    return 'Could not refresh GitHub feed right now. GitHub timed out upstream.';
-  }
-
-  if (lower.includes('unreachable')) {
-    return 'Could not refresh GitHub feed right now. GitHub was unreachable upstream.';
-  }
-
-  return `Could not refresh GitHub feed right now. ${normalized}`;
 }
 
 function parseFeedDate(value: string) {
@@ -571,6 +550,76 @@ function buildReleaseTitle(appName: string, version: string) {
   return normalizedVersion ? `${trimmedAppName} v${normalizedVersion}` : trimmedAppName;
 }
 
+function parseTitleAttribution(title: string) {
+  const match = title.trim().match(/^([^·—]+?)\s*·\s*([^·—]+?)\s*·\s*([^—]+?)\s*—\s*(.+)$/);
+  if (!match) {
+    return { application: '', model: '', thinking: '', title: title.trim() };
+  }
+
+  return {
+    application: match[1].trim(),
+    model: match[2].trim(),
+    thinking: match[3].trim(),
+    title: match[4].trim(),
+  };
+}
+
+type EntryBadge = CreditBadge | { field: 'source'; value: string };
+
+function entryBadges(item: FeedItem): EntryBadge[] {
+  const history = item.history?.badges ?? [];
+  if (item.source.toLowerCase() === 'github') return [{ field: 'source', value: 'GitHub' }, ...history];
+  if (history.length) return history;
+  const { application, model, thinking } = parseTitleAttribution(item.title);
+  if (application && model && thinking) {
+    return [
+      { field: 'application', value: application },
+      { field: 'model', value: model },
+      { field: 'thinking', value: thinking },
+    ];
+  }
+  // The editor generates timestamp IDs. Imported summaries also use "manual" as a source.
+  return !item.pinned_at && /^[a-z]+-\d{13}$/i.test(item.external_id || '') ? [{ field: 'source', value: 'Manual' }] : [];
+}
+
+function badgeSortKey(item: FeedItem) {
+  return entryBadges(item).map(badge => badge.value).join(' · ');
+}
+
+const badgeLabels = { version: 'Version as recorded in GitHub', application: 'Application', model: 'Model', thinking: 'Thinking level', source: 'Source' };
+
+function combinedBadges(items: FeedItem[]) {
+  const unique = new Map<string, EntryBadge>();
+  for (const badge of items.flatMap(entryBadges)) {
+    const key = badge.field + ':' + badge.value.trim().toLowerCase();
+    if (!unique.has(key)) unique.set(key, badge);
+  }
+  const order = ['source', ...fields];
+  return [...unique.values()].sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field));
+}
+
+function EntryBadges({ item, badges = entryBadges(item) }: { item: FeedItem; badges?: EntryBadge[] }) {
+  if (!badges.length) return null;
+  return (
+    <span className="entry-badges">
+      {badges.map(({ field, value }) => (
+        <span
+          key={field + '-' + value}
+          className="entry-badge"
+          data-field={field}
+          data-value={value}
+          data-scope={field === 'source' ? 'source' : item.history?.key ? 'ticket' : 'entry'}
+          title={item.history?.key
+            ? badgeLabels[field] + ' recorded on ' + item.history.key
+            : item.history && field !== 'source' ? badgeLabels[field] + ' used for this Feed post' : badgeLabels[field]}
+        >
+          <span className="sr-only">{badgeLabels[field]}: </span>{value}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function formatEditorDate(value: string) {
   return getPacificDateInputValue(parseFeedDate(value));
 }
@@ -675,6 +724,30 @@ function formatInlineMarkdown(value: string) {
 
 function isProbablyHtml(value: string) {
   return /<\/?[a-z][\s\S]*>/i.test(value);
+}
+
+function githubAction(title: string) {
+  // Atom and the events API describe the same comment with different verbs.
+  const action = title.trim().replace(/^\S+\s+/, '').toLowerCase();
+  if (/^created (?:a )?comment\b/.test(action)) return 'commented';
+  if (/^made .* public\b/.test(action)) return 'published';
+  return action.split(/\s+/)[0].replaceAll('_', ' ') || 'updated';
+}
+
+function githubTicketKey(item: FeedItem) {
+  if (item.source.toLowerCase() !== 'github') return undefined;
+  return item.url?.match(/github\.com\/([^/]+\/[^/]+\/issues\/\d+)\b/i)?.[1].toLowerCase();
+}
+
+// API imports put the issue name before the body list. Atom stores it on the issue link.
+function githubTicketName(content: string) {
+  const template = document.createElement('template');
+  template.innerHTML = content;
+  const first = template.content.firstElementChild;
+  if (first?.matches('p') && first.nextElementSibling?.matches('ul')) {
+    return first.textContent?.trim();
+  }
+  return template.content.querySelector('a[title][href*="/issues/"]')?.getAttribute('title')?.trim();
 }
 
 function formatFeedContentHtml(item: FeedItem) {
@@ -799,11 +872,6 @@ function isReleaseItem(item: FeedItem) {
   return item.source.toLowerCase() === 'release';
 }
 
-function isManualItem(item: FeedItem) {
-  const source = item.source.toLowerCase();
-  return source !== 'github' && source !== 'release';
-}
-
 function isEditableItem(item: FeedItem) {
   return item.source.toLowerCase() !== 'github';
 }
@@ -830,35 +898,6 @@ function htmlToEditorText(html: string | null) {
     .replace(/<\/?(p|div|ul|ol)>/gi, '');
 
   return decodeHtmlText(normalized).replace(/\n{3,}/g, '\n\n').trim();
-}
-
-function getGitHubEntryDetail(item: FeedItem) {
-  if (!item.content || typeof window === 'undefined') {
-    return null;
-  }
-
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(item.content, 'text/html');
-  const firstParagraph = doc.querySelector('p')?.textContent?.trim();
-
-  if (!firstParagraph) {
-    return null;
-  }
-
-  if (
-    /^\d+\s+commits?\s+pushed\s+to\s+/i.test(firstParagraph) ||
-    /^created\s+/i.test(firstParagraph) ||
-    /^forked\s+to\s+/i.test(firstParagraph) ||
-    /^repository\s+forked/i.test(firstParagraph) ||
-    /^issue\s+update$/i.test(firstParagraph) ||
-    /^issue\s+comment$/i.test(firstParagraph) ||
-    /^pull\s+request\s+update$/i.test(firstParagraph) ||
-    /^pull\s+request\s+review$/i.test(firstParagraph)
-  ) {
-    return null;
-  }
-
-  return firstParagraph;
 }
 
 function releaseHtmlToHighlights(html: string | null) {
@@ -890,14 +929,18 @@ function parseReleaseTitle(title: string) {
 }
 
 function buildPostStateFromItem(item: FeedItem): PostFormState {
+  const attribution = parseTitleAttribution(item.title);
   if (isReleaseItem(item)) {
-    const parsedTitle = parseReleaseTitle(item.title);
+    const parsedTitle = parseReleaseTitle(attribution.title);
     return {
       title: '',
       content: '',
       source: 'release',
       url: item.url || '',
       publishAt: formatEditorDate(item.created_at),
+      application: attribution.application,
+      model: attribution.model,
+      thinking: attribution.thinking,
       appName: parsedTitle.appName,
       version: parsedTitle.version,
       highlights: releaseHtmlToHighlights(item.content),
@@ -906,11 +949,14 @@ function buildPostStateFromItem(item: FeedItem): PostFormState {
   }
 
   return {
-    title: item.title,
+    title: attribution.title,
     content: item.content && isProbablyHtml(item.content) ? htmlToEditorText(item.content) : item.content || '',
     source: item.source,
     url: item.url || '',
     publishAt: formatEditorDate(item.created_at),
+    application: attribution.application,
+    model: attribution.model,
+    thinking: attribution.thinking,
     appName: '',
     version: '',
     highlights: '',
@@ -937,8 +983,54 @@ function getEntryTintStyle(item?: FeedItem | null): CSSProperties | undefined {
 
   return {
     backgroundColor: hexToRgba(item.tint_color, 0.42),
-    borderColor: hexToRgba(item.tint_color, 0.88),
   };
+}
+
+type TitleDrag = Pick<ReturnType<typeof useSortable>, 'attributes' | 'listeners' | 'setActivatorNodeRef'>;
+
+function entryTitle(text: string, url?: string | null, drag?: TitleDrag) {
+  const props = drag && {
+    ...drag.attributes,
+    ...drag.listeners,
+    ref: drag.setActivatorNodeRef,
+    title: 'Drag to reorder, or press Space and use the arrow keys',
+    className: 'pinned-title-drag',
+  };
+  if (url) {
+    return (
+      <a {...props} href={url} target="_blank" rel="noreferrer" draggable={drag ? false : undefined}
+        className={drag ? 'entry-title-link pinned-title-drag' : 'entry-title-link'}>
+        {text}
+      </a>
+    );
+  }
+  return drag ? <button type="button" {...props}>{text}</button> : text;
+}
+
+function PinnedEntry({ item, editable, busy, render }: {
+  item: FeedItem;
+  editable: boolean;
+  busy: boolean;
+  render: (item: FeedItem, drag?: TitleDrag) => ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id: item.id, disabled: !editable || busy });
+  const drag = editable ? { attributes, listeners, setActivatorNodeRef } : undefined;
+
+  return (
+    <article
+      ref={setNodeRef}
+      className={`feed-card feed-card--pinned ${item.tint_color ? 'feed-card--tinted' : ''}`}
+      style={{
+        ...getEntryTintStyle(item),
+        transform: CSS.Translate.toString(transform),
+        transition,
+        zIndex: isDragging ? 2 : undefined,
+      }}
+    >
+      {render(item, drag)}
+    </article>
+  );
 }
 
 export default function App() {
@@ -946,11 +1038,8 @@ export default function App() {
   const [weekSummaries, setWeekSummaries] = useState<Record<string, FeedWeekSummary>>({});
   const [weekSummaryStyles, setWeekSummaryStyles] = useState<FeedWeekSummaryStyle[]>([]);
   const [weekSummaryStyleDrafts, setWeekSummaryStyleDrafts] = useState<Record<string, FeedWeekSummaryStyleDraft>>({});
-  const [view, setView] = useState<FeedView>('all');
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showSetup, setShowSetup] = useState(false);
   const [showCompose, setShowCompose] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [selectedSites, setSelectedSites] = useState<string[]>([]);
@@ -969,7 +1058,10 @@ export default function App() {
   const [weekSummaryDraft, setWeekSummaryDraft] = useState('');
   const [selectedWeekSummaryStyleId, setSelectedWeekSummaryStyleId] = useState('');
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
-  const [copiedEntryId, setCopiedEntryId] = useState<number | null>(null);
+  const pinSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const [highlightedEntryId, setHighlightedEntryId] = useState<number | null>(null);
   const [expandedGitHubGroups, setExpandedGitHubGroups] = useState<string[]>([]);
   const markdownInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1003,9 +1095,7 @@ export default function App() {
   }, [showTintPicker]);
 
   const handleResetPage = () => {
-    setView('all');
     setSelectedSites([]);
-    setShowSetup(false);
     setShowCompose(false);
     setShowLegend(false);
     setShowLogin(false);
@@ -1032,7 +1122,7 @@ export default function App() {
       }
 
       const data = await response.json();
-      setItems(data);
+      setItems(attachHistory<FeedItem>(data));
       setError(null);
     } catch (err) {
       setError('Connection error. Is the feed service reachable?');
@@ -1209,26 +1299,6 @@ export default function App() {
     }
   };
 
-  const handleManualRefresh = async () => {
-    setRefreshing(true);
-    setError(null);
-
-    try {
-      const response = await fetch(apiUrl('/api/feed/refresh'), { method: 'POST' });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(formatRefreshErrorMessage(errorData.details || errorData.error || ''));
-      }
-
-      await fetchFeed();
-    } catch (err: any) {
-      setError(err?.message || 'Could not refresh GitHub feed right now.');
-      console.error(err);
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
   const handleLoginSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError(null);
@@ -1261,7 +1331,6 @@ export default function App() {
     setSecretInput('');
     setIsLoggedIn(false);
     setShowCompose(false);
-    setShowSetup(false);
     setEditingItemId(null);
     setUploadingAttachment(false);
     setRichEditorTab('write');
@@ -1380,6 +1449,12 @@ export default function App() {
       return;
     }
 
+    const credit = [newPost.application, newPost.model, newPost.thinking].map(value => value.trim());
+    if (credit.some(Boolean) && !credit.every(Boolean)) {
+      setError('Enter application, model, and thinking level together or leave all three blank.');
+      return;
+    }
+
     if (newPost.publishAt.trim() && !createdAt) {
       setError('Publish date must be a valid date.');
       return;
@@ -1394,10 +1469,13 @@ export default function App() {
         method: isEditing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: resolvedTitle,
+          title: credit.every(Boolean) ? credit.join(' · ') + ' — ' + resolvedTitle : resolvedTitle,
           content: resolvedContent || null,
           url: newPost.url || null,
           source: newPost.source,
+          application: newPost.application.trim(),
+          model: newPost.model.trim(),
+          thinking: newPost.thinking.trim(),
           tint_color: tintColor,
           created_at: createdAt,
           secret: secretInput,
@@ -1496,17 +1574,18 @@ export default function App() {
     }
   };
 
-  const handlePinnedMove = async (item: FeedItem, direction: -1 | 1) => {
-    const currentIndex = pinnedItems.findIndex((pinnedItem) => pinnedItem.id === item.id);
-    const nextIndex = currentIndex + direction;
+  const handlePinnedDrop = async ({ active, over }: DragEndEvent) => {
+    if (!isLoggedIn || posting || !over || active.id === over.id) return;
+    const ids = pinnedItems.map((item) => item.id);
+    const from = ids.findIndex((id) => id === active.id);
+    const to = ids.findIndex((id) => id === over.id);
+    if (from < 0 || to < 0) return;
 
-    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= pinnedItems.length) {
-      return;
-    }
-
-    const orderedIds = pinnedItems.map((pinnedItem) => pinnedItem.id);
-    [orderedIds[currentIndex], orderedIds[nextIndex]] = [orderedIds[nextIndex], orderedIds[currentIndex]];
-
+    // Keep filtered-out pins in their original slots.
+    const moved = arrayMove(ids, from, to);
+    let next = 0;
+    const orderedIds = allPins.map((item) => visiblePinIds.has(item.id) ? moved[next++] : item.id);
+    setPendingOrder(orderedIds);
     setPosting(true);
     setError(null);
 
@@ -1529,6 +1608,7 @@ export default function App() {
     } catch (err: any) {
       setError(err.message || 'Failed to update pinned order');
     } finally {
+      setPendingOrder(null);
       setPosting(false);
     }
   };
@@ -1542,27 +1622,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  const getSourceIcon = (source: string) => {
-    switch (source.toLowerCase()) {
-      case 'github':
-        return <Github size={16} />;
-      case 'linkedin':
-        return <Linkedin size={16} />;
-      case 'handshake':
-        return <Briefcase size={16} />;
-      case 'milestone':
-        return <Trophy size={16} />;
-      case 'thought':
-        return <MessageSquare size={16} />;
-      case 'log':
-        return <FileText size={16} />;
-      case 'release':
-        return <Code size={16} />;
-      default:
-        return <Info size={16} />;
-    }
-  };
-
   const formatDate = (dateStr: string) => {
     const date = parseFeedDate(dateStr);
     const timezonePart =
@@ -1573,40 +1632,14 @@ export default function App() {
     return `${feedDateFormatter.format(date)}, ${feedTimeFormatter.format(date)} ${timezonePart}`;
   };
 
+  const renderEntryDate = (item: FeedItem) => {
+    const date = formatDate(item.created_at);
+    return item.url && /^https?:\/\/github\.com\//i.test(item.url)
+      ? <a href={item.url} target="_blank" rel="noopener noreferrer">{date}</a>
+      : <span>{date}</span>;
+  };
+
   const getEntryAnchorId = (item: Pick<FeedItem, 'id'>) => `entry-${item.id}`;
-
-  const getEntryShareUrl = (item: Pick<FeedItem, 'id'>) => {
-    const baseUrl = `${window.location.origin}${window.location.pathname}${window.location.search}`;
-    return `${baseUrl}#${getEntryAnchorId(item)}`;
-  };
-
-  const handleShareEntry = async (item: FeedItem) => {
-    const url = getEntryShareUrl(item);
-    const shareData = {
-      title: item.title,
-      text: item.title,
-      url,
-    };
-
-    try {
-      if (navigator.share && navigator.canShare?.(shareData)) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-      } else {
-        window.prompt('Copy feed entry link', url);
-      }
-
-      setCopiedEntryId(item.id);
-      window.setTimeout(() => {
-        setCopiedEntryId((current) => (current === item.id ? null : current));
-      }, 1800);
-    } catch (err) {
-      if ((err as Error)?.name !== 'AbortError') {
-        window.prompt('Copy feed entry link', url);
-      }
-    }
-  };
 
   const getGitHubRepo = (item: FeedItem): string | null => {
     if (item.source.toLowerCase() !== 'github') {
@@ -1631,23 +1664,6 @@ export default function App() {
   const cleanGitHubTitle = (title: string, repoName: string) => {
     const pattern = new RegExp(`\\s+in\\s+${repoName}`, 'i');
     return title.replace(pattern, '');
-  };
-
-  const getActionType = (title: string, repo: string | null) => {
-    const trimmed = title.trim();
-    const words = trimmed.split(/\s+/);
-    if (words.length <= 1) {
-      return trimmed.toLowerCase();
-    }
-
-    let actionText = words.slice(1).join(' ');
-    if (repo) {
-      const escapedRepo = repo.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-      actionText = actionText.replace(new RegExp(`\\s+in\\s+${escapedRepo}`, 'i'), '');
-      actionText = actionText.replace(new RegExp(escapedRepo, 'gi'), '');
-    }
-
-    return actionText.replace(/#\d+/g, '').replace(/:\s*$/, '').trim().toLowerCase();
   };
 
   const getItemSiteMatches = (item: FeedItem) => {
@@ -1765,69 +1781,78 @@ export default function App() {
   };
 
   const groupFeedItems = (rawItems: FeedItem[]) => {
-    const sortedRaw = [...rawItems].sort(
-      (left, right) => parseFeedDate(right.created_at).getTime() - parseFeedDate(left.created_at).getTime(),
+    const sorted = [...rawItems].sort(
+      (a, b) => parseFeedDate(b.created_at).getTime() - parseFeedDate(a.created_at).getTime(),
     );
-    const groups: ConsolidatedFeedItem[] = [];
-
-    for (const item of sortedRaw) {
+    // The first entry supplies the latest date for the ticket and each distinct action.
+    const cards = new Map<string, ConsolidatedFeedItem[]>();
+    const groups = new Map<string, ConsolidatedFeedItem>();
+    for (const item of sorted) {
       const repo = getGitHubRepo(item);
-      if (!repo) {
-        groups.push({
-          id: `item-group-${item.id}`,
-          source: item.source,
-          repo: null,
-          created_at: item.created_at,
-          items: [item],
-        });
+      let id = 'item-' + item.id;
+      const ticketKey = githubTicketKey(item);
+      if (repo) {
+        const day = getPacificDateInputValue(parseFeedDate(item.created_at));
+        const title = cleanGitHubTitle(item.title, repo).replace(/\s+in\s+\S+$/i, '');
+        const actor = title.split(/\s+/)[0];
+        // Repositories can share a push summary, but issues need the full repository and number.
+        const push = /^(\S+) pushed to (.+)$/i.exec(title);
+        const action = title
+          .replace(/(?:created a comment on|commented on) (?:an )?issue(?: #\d+)?$/i, 'commented')
+          .replace(/(?:an )?issue(?: #\d+)?$/i, 'issue');
+        // Combine ticket actions across days and credits, retaining all records for the heading badges.
+        const target = push ? ['push', actor, push[2]] : [repo, action];
+        id = ticketKey
+          ? JSON.stringify([ticketKey, githubAction(item.title)])
+          : JSON.stringify([day, ...target, badgeSortKey(item)]);
+      }
+      const group = groups.get(id);
+      if (group) {
+        group.items.push(item);
         continue;
       }
-
-      const actionType = getActionType(item.title, repo);
-      const lastGroup = groups[groups.length - 1];
-
-      if (
-        lastGroup &&
-        lastGroup.source === 'github' &&
-        lastGroup.repo === repo &&
-        lastGroup.items.length > 0 &&
-        getActionType(lastGroup.items[0].title, repo) === actionType
-      ) {
-        lastGroup.items.push(item);
-        if (parseFeedDate(item.created_at) > parseFeedDate(lastGroup.created_at)) {
-          lastGroup.created_at = item.created_at;
-        }
-      } else {
-        groups.push({
-          id: `github-group-${repo}-${item.id}`,
-          source: 'github',
-          repo,
-          created_at: item.created_at,
-          items: [item],
-        });
-      }
+      const row = { id, source: item.source, repo, created_at: item.created_at, items: [item] };
+      groups.set(id, row);
+      const key = ticketKey ?? id;
+      const rows = cards.get(key);
+      if (rows) rows.push(row);
+      else cards.set(key, [row]);
     }
-
-    return groups.sort(
-      (left, right) => parseFeedDate(right.created_at).getTime() - parseFeedDate(left.created_at).getTime(),
-    );
+    return Array.from(cards, ([id, rows]) => ({ id, rows, first: rows[0], ticket: githubTicketKey(rows[0].items[0]) }));
   };
 
-  const releaseCount = items.filter(isReleaseItem).length;
-  const manualCount = items.filter(isManualItem).length;
-  const itemsForView = useMemo(() => {
-    const filtered =
-      view === 'releases' ? items.filter(isReleaseItem) : view === 'manual' ? items.filter(isManualItem) : items;
+  const chronologicalItems = useMemo(() => [...items].sort(
+    (left, right) => parseFeedDate(right.created_at).getTime() - parseFeedDate(left.created_at).getTime(),
+  ), [items]);
 
-    return [...filtered].sort(
-      (left, right) => parseFeedDate(right.created_at).getTime() - parseFeedDate(left.created_at).getTime(),
-    );
-  }, [items, view]);
+  // Older imports sometimes omit the name. Reuse the latest known one for the same repository and issue.
+  const ticketNames = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const item of chronologicalItems) {
+      const key = githubTicketKey(item);
+      if (!key || names.has(key) || !item.content) continue;
+      const name = githubTicketName(item.content);
+      if (name) names.set(key, name);
+    }
+    return names;
+  }, [chronologicalItems]);
+
+  const renderTicketHeading = (ticket: string, entries: FeedItem[], drag?: TitleDrag) => (
+    <div className="github-ticket-heading">
+      <div className="entry-heading">
+        <h3 className="entry-title">
+          {entryTitle(ticketNames.get(ticket) || ticket.replace('/issues/', '#'), 'https://github.com/' + ticket, drag)}
+        </h3>
+        <EntryBadges item={entries[0]} badges={combinedBadges(entries)} />
+      </div>
+      <div className="feed-time">{renderEntryDate(entries[0])}</div>
+    </div>
+  );
 
   const siteCountMap = useMemo(() => {
     const counts = new Map<string, number>();
 
-    for (const item of itemsForView) {
+    for (const item of chronologicalItems) {
       const matchedSites = getItemSiteMatches(item);
       for (const siteName of matchedSites) {
         counts.set(siteName, (counts.get(siteName) || 0) + 1);
@@ -1835,7 +1860,7 @@ export default function App() {
     }
 
     return counts;
-  }, [itemsForView]);
+  }, [chronologicalItems]);
 
   const siteFilters = useMemo<FeedSiteFilter[]>(() => {
     return FEED_LEGEND
@@ -1849,19 +1874,20 @@ export default function App() {
 
   const visibleItems = useMemo(() => {
     if (selectedSites.length === 0) {
-      return itemsForView;
+      return chronologicalItems;
     }
 
     const selectedSiteSet = new Set(selectedSites);
-    const filtered = itemsForView.filter((item) => getItemSiteMatches(item).some((site) => selectedSiteSet.has(site)));
+    const filtered = chronologicalItems.filter((item) => getItemSiteMatches(item).some((site) => selectedSiteSet.has(site)));
 
     return [...filtered].sort(
       (left, right) => parseFeedDate(right.created_at).getTime() - parseFeedDate(left.created_at).getTime(),
     );
-  }, [itemsForView, selectedSites]);
+  }, [chronologicalItems, selectedSites]);
 
-  const pinnedItems = useMemo(() => {
-    return visibleItems
+  const [pendingOrder, setPendingOrder] = useState<number[] | null>(null);
+  const allPins = useMemo(() => {
+    return items
       .filter((item) => Boolean(item.pinned_at))
       .sort((left, right) => {
         const leftOrder = typeof left.pinned_order === 'number' ? left.pinned_order : Number.POSITIVE_INFINITY;
@@ -1873,7 +1899,13 @@ export default function App() {
         const rightPinned = right.pinned_at ? parseFeedDate(right.pinned_at).getTime() : 0;
         return rightPinned - leftPinned;
       });
-  }, [visibleItems]);
+  }, [items]);
+  const visiblePinIds = useMemo(
+    () => new Set(visibleItems.filter((item) => item.pinned_at).map((item) => item.id)),
+    [visibleItems],
+  );
+  const pinnedItems = allPins.filter((item) => visiblePinIds.has(item.id));
+  if (pendingOrder) pinnedItems.sort((a, b) => pendingOrder.indexOf(a.id) - pendingOrder.indexOf(b.id));
 
   const timelineItems = useMemo(() => visibleItems.filter((item) => !item.pinned_at), [visibleItems]);
 
@@ -1918,6 +1950,18 @@ export default function App() {
       setWeekSummaryDraft('');
     }
   }, [editingWeekSummaryKey, expandedWeekSummaryKey, weeks]);
+
+  const navigateWeek = (index: number) => {
+    if (!weeks[index]) return;
+    // A direct entry link should only choose the initial week.
+    if (/^#entry-\d+$/.test(window.location.hash)) {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    setExpandedWeekSummaryKey(null);
+    setEditingWeekSummaryKey(null);
+    setWeekSummaryDraft('');
+    setActiveWeekKey(weeks[index].key);
+  };
 
   const activeWeekIndex = weeks.findIndex((week) => week.key === activeWeekKey);
   const activeWeek = activeWeekIndex >= 0 ? weeks[activeWeekIndex] : weeks[0] || null;
@@ -2007,22 +2051,28 @@ export default function App() {
   );
   const selectedWeekSummaryStyle =
     generatedWeekSummaryVariants.find((style) => style.id === selectedWeekSummaryStyleId) || null;
-  const renderFeedEntry = (item: FeedItem, pinnedIndex?: number) => (
-    <div
-      key={item.id}
-      id={getEntryAnchorId(item)}
-      className={`${item.source === 'release' ? 'release-card' : ''} ${
-        highlightedEntryId === item.id ? 'feed-entry--highlighted' : ''
-      }`}
-    >
-      <div className="feed-card-head">
-        <div className="feed-source-tag">
-          {item.pinned_at && <Pin size={13} />}
-          {getSourceIcon(item.source)}
-          <span>{item.source}</span>
-        </div>
-        <div className="entry-head-actions">
-          {isLoggedIn && isEditableItem(item) && (
+  const renderFeedEntry = (item: FeedItem, drag?: TitleDrag) => {
+    const title = item.source.toLowerCase() === 'github'
+      ? githubAction(item.title)
+      : parseTitleAttribution(item.title).title;
+    const ticket = githubTicketKey(item);
+    const Title = ticket ? 'div' : 'h3';
+    return (
+      <div
+        key={item.id}
+        id={getEntryAnchorId(item)}
+        className={highlightedEntryId === item.id ? 'entry-layout feed-entry--highlighted' : 'entry-layout'}
+      >
+        {ticket && renderTicketHeading(ticket, [item], drag)}
+        <div className="feed-card-head">
+          {!ticket && <div className="feed-time">{renderEntryDate(item)}</div>}
+          <div className="entry-heading">
+            <Title className={ticket ? 'github-action' : 'entry-title'}>
+              {entryTitle(title, item.url, ticket ? undefined : drag)}
+            </Title>
+            {!ticket && <EntryBadges item={item} />}
+          </div>
+          {!ticket && isLoggedIn && isEditableItem(item) && (
             <div className="entry-actions">
               <button type="button" className="feed-link-button" onClick={() => handlePinToggle(item)} disabled={posting}>
                 {item.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}
@@ -2038,65 +2088,17 @@ export default function App() {
               </button>
             </div>
           )}
-          <div className="feed-time">
-            <Clock size={12} />
-            <span>{formatDate(item.created_at)}</span>
-            <button
-              type="button"
-              className="icon-link feed-share-button"
-              onClick={() => handleShareEntry(item)}
-              aria-label={`Share feed entry: ${item.title}`}
-              title={copiedEntryId === item.id ? 'Copied link' : 'Share entry'}
-            >
-              <Share2 size={12} />
-              <span className="share-label">{copiedEntryId === item.id ? 'Copied' : 'Share'}</span>
-            </button>
-            {isLoggedIn && pinnedIndex !== undefined && pinnedItems.length > 1 && (
-              <span className="pinned-arrange" aria-label={`Arrange pinned entry: ${item.title}`}>
-                <button
-                  type="button"
-                  className="icon-link pinned-arrange-button"
-                  onClick={() => handlePinnedMove(item, -1)}
-                  disabled={posting || pinnedIndex === 0}
-                  aria-label={`Move ${item.title} up`}
-                  title="Move up"
-                >
-                  <ArrowUp size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-link pinned-arrange-button"
-                  onClick={() => handlePinnedMove(item, 1)}
-                  disabled={posting || pinnedIndex === pinnedItems.length - 1}
-                  aria-label={`Move ${item.title} down`}
-                  title="Move down"
-                >
-                  <ArrowDown size={13} />
-                </button>
-              </span>
-            )}
-          </div>
         </div>
-      </div>
 
-      <h3 className="entry-title">
-        {item.url ? (
-          <a href={item.url} target="_blank" rel="noreferrer" className="entry-title-link">
-            {item.title}
-          </a>
-        ) : (
-          item.title
+        {item.source.toLowerCase() !== 'github' && item.content && (
+          <div
+            className="feed-html"
+            dangerouslySetInnerHTML={{ __html: formatFeedContentHtml(item) }}
+          />
         )}
-      </h3>
-
-      {item.content && (
-        <div
-          className="feed-html"
-          dangerouslySetInnerHTML={{ __html: formatFeedContentHtml(item) }}
-        />
-      )}
-    </div>
-  );
+      </div>
+    );
+  };
 
   const renderCompactTintPicker = () => (
     <div className="compact-tint-picker" ref={tintPickerRef}>
@@ -2193,6 +2195,15 @@ export default function App() {
         <div>
           <button type="button" className="feed-title-button" onClick={handleResetPage}>
             <h1 className="feed-title">Feed</h1>
+          </button>
+        </div>
+        <div className="feed-hero-actions">
+          <button
+            type="button"
+            onClick={isLoggedIn ? handleLogout : () => setShowLogin(true)}
+            className="feed-button"
+          >
+            {isLoggedIn ? 'Log Out' : 'Editor Login'}
           </button>
         </div>
       </header>
@@ -2317,165 +2328,60 @@ export default function App() {
       </AnimatePresence>
 
       <main className="feed-main">
-        {showSetup && isLoggedIn && (
-          <motion.section
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="feed-card feed-card--muted"
-          >
-            <h2>Automation Setup</h2>
-            <div className="setup-grid">
-                <div>
-                  <h3>GitHub</h3>
-                  <p>The server pulls your public GitHub activity into the timeline and keeps it in sync on an interval.</p>
-                </div>
-                <div>
-                  <h3>Release notes</h3>
-                <p>
-                  Use the <strong>Release</strong> compose type for semantic version updates. Each line in the
-                  highlights box becomes a bullet in the stream and also appears in the dedicated changelog view.
-                </p>
-              </div>
-              <div>
-                <h3>Manual logs</h3>
-                <p>Use log, thought, milestone, or release entries when you want to annotate the public timeline.</p>
-              </div>
-            </div>
-          </motion.section>
+        {selectedSites.length > 0 && (
+          <div className="selected-site-row" aria-label="Selected site filters">
+            {selectedSites.map((siteName) => (
+              <button
+                key={siteName}
+                type="button"
+                className="selected-site-chip"
+                onClick={() => toggleSelectedSite(siteName)}
+                aria-label={`Remove ${siteName} site filter`}
+              >
+                <span>{siteName}</span>
+                <span className="selected-site-chip-close">x</span>
+              </button>
+            ))}
+          </div>
         )}
-
-        <section className="feed-hero">
-          <div>
-            <p className="hero-copy">
-              Version notes, public logs, and code movement in one running line. Release notes and status changes land
-              in the same chronology.
-            </p>
-            {/* Legend link paused for now while the popup format is being reconsidered.
-            <button type="button" className="hero-copy feed-subtitle-link" onClick={() => setShowLegend(true)}>
-              Legend.
-            </button>
-            */}
-            <div className="feed-view-switcher" role="tablist" aria-label="Feed views">
-              <button
-                type="button"
-                className={`feed-pill ${view === 'all' ? 'feed-pill--active' : ''}`}
-                onClick={() => setView('all')}
-                aria-pressed={view === 'all'}
-              >
-                Full Feed
-                <span>{items.length}</span>
-              </button>
-              <button
-                type="button"
-                className={`feed-pill ${view === 'releases' ? 'feed-pill--active' : ''}`}
-                onClick={() => setView('releases')}
-                aria-pressed={view === 'releases'}
-              >
-                Changelog
-                <span>{releaseCount}</span>
-              </button>
-              <button
-                type="button"
-                className={`feed-pill ${view === 'manual' ? 'feed-pill--active' : ''}`}
-                onClick={() => setView('manual')}
-                aria-pressed={view === 'manual'}
-              >
-                Manual
-                <span>{manualCount}</span>
-              </button>
-            </div>
-            {selectedSites.length > 0 && (
-              <div className="selected-site-row" aria-label="Selected site filters">
-                {selectedSites.map((siteName) => (
-                  <button
-                    key={siteName}
-                    type="button"
-                    className="selected-site-chip"
-                    onClick={() => toggleSelectedSite(siteName)}
-                    aria-label={`Remove ${siteName} site filter`}
-                  >
-                    <span>{siteName}</span>
-                    <span className="selected-site-chip-close">x</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="feed-hero-actions">
-            {isLoggedIn && (
-              <button
-                type="button"
-                onClick={() => setShowSetup((current) => !current)}
-                className="feed-button"
-              >
-                <Code size={14} />
-                Setup
-              </button>
-            )}
-            {isLoggedIn && (
-              <button
-                type="button"
-                onClick={() => setShowCompose((current) => !current)}
-                className="feed-button"
-              >
-                {showCompose ? 'Cancel' : 'Add Entry'}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleManualRefresh}
-              disabled={refreshing || loading}
-              className="feed-button feed-button--primary"
-            >
-              <RefreshCw size={14} className={refreshing ? 'spin' : ''} />
-              {refreshing ? 'Syncing' : 'Sync GitHub'}
-            </button>
-            <a href={FEED_ATOM_URL} target="_blank" rel="noreferrer" className="feed-button">
-              <FileText size={14} />
-              Atom Feed
-            </a>
-            <button
-              type="button"
-              onClick={isLoggedIn ? handleLogout : () => setShowLogin(true)}
-              className="feed-button"
-            >
-              {isLoggedIn ? 'Log Out' : 'Editor Login'}
-            </button>
-          </div>
-        </section>
 
         {pinnedItems.length > 0 && (
           <section className="pinned-stack" aria-label="Pinned feed entries">
-            <div className="pinned-stack-head">
-              <span className="eyebrow">Pinned</span>
-              <span className="pinned-count">{pinnedItems.length}</span>
-            </div>
-            <div className="timeline">
-              {pinnedItems.map((item, index) => (
-                <motion.article
-                  key={`pinned-${item.id}`}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`feed-card feed-card--pinned ${item.tint_color ? 'feed-card--tinted' : ''}`}
-                  style={getEntryTintStyle(item)}
-                >
-                  {renderFeedEntry(item, index)}
-                </motion.article>
-              ))}
-            </div>
+            <DndContext
+              sensors={pinSensors}
+              collisionDetection={(args) => {
+                const hits = pointerWithin(args);
+                return hits.length ? hits : closestCenter(args);
+              }}
+              onDragEnd={handlePinnedDrop}
+            >
+              <SortableContext items={pinnedItems} strategy={verticalListSortingStrategy}>
+                <div className="timeline">
+                  {pinnedItems.map((item) => (
+                    <PinnedEntry
+                      key={item.id}
+                      item={item}
+                      editable={isLoggedIn && pinnedItems.length > 1}
+                      busy={posting}
+                      render={renderFeedEntry}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
           </section>
         )}
 
         <section className="feed-weekbar feed-card">
           <div className="feed-weekbar-head">
             <div className="feed-weekbar-copy">
-              <span className="eyebrow">Calendar Week</span>
               {activeWeek ? (
                 <>
-                  <h2 className="feed-week-title">Week {activeWeek.weekNumber}, {activeWeek.weekYear}</h2>
-                  <p className="feed-week-range">
-                    {formatWeekRange(activeWeek.start, activeWeek.end)} · {activeWeek.items.length} entr{activeWeek.items.length === 1 ? 'y' : 'ies'}
-                  </p>
+                  <div className="feed-week-line">
+                    <h2 className="feed-week-title">Week {activeWeek.weekNumber}, {activeWeek.weekYear}</h2>
+                    <span className="feed-week-range">{formatWeekRange(activeWeek.start, activeWeek.end)}</span>
+                    <span className="feed-week-range">{activeWeek.items.length} entr{activeWeek.items.length === 1 ? 'y' : 'ies'}</span>
+                  </div>
                   {canShowActiveWeekSummaryToggle && (
                     <button
                       type="button"
@@ -2506,17 +2412,19 @@ export default function App() {
             </div>
 
             <div className="feed-weekbar-actions">
+              {isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => setShowCompose((current) => !current)}
+                  className="feed-button feed-add-entry"
+                >
+                  {showCompose ? 'Cancel' : 'Add Entry'}
+                </button>
+              )}
               <button
                 type="button"
                 className="feed-button"
-                onClick={() => {
-                  if (activeWeekIndex >= 0 && activeWeekIndex < weeks.length - 1) {
-                    setExpandedWeekSummaryKey(null);
-                    setEditingWeekSummaryKey(null);
-                    setWeekSummaryDraft('');
-                    setActiveWeekKey(weeks[activeWeekIndex + 1].key);
-                  }
-                }}
+                onClick={() => navigateWeek(activeWeekIndex + 1)}
                 disabled={activeWeekIndex === -1 || activeWeekIndex >= weeks.length - 1}
               >
                 Prev Week
@@ -2524,14 +2432,7 @@ export default function App() {
               <button
                 type="button"
                 className="feed-button"
-                onClick={() => {
-                  if (activeWeekIndex > 0) {
-                    setExpandedWeekSummaryKey(null);
-                    setEditingWeekSummaryKey(null);
-                    setWeekSummaryDraft('');
-                    setActiveWeekKey(weeks[activeWeekIndex - 1].key);
-                  }
-                }}
+                onClick={() => navigateWeek(activeWeekIndex - 1)}
                 disabled={activeWeekIndex <= 0}
               >
                 Next Week
@@ -2651,6 +2552,45 @@ export default function App() {
                   <button type="button" className="feed-link-button" onClick={resetComposer}>
                     Cancel
                   </button>
+                </div>
+
+                <p className="helper-copy">Optional AI attribution. Leave all three fields blank for personal posts.</p>
+                <div className="form-row form-row--attribution">
+                  <div>
+                    <label className="field-label" htmlFor="feed-application-input">
+                      Application
+                    </label>
+                    <input
+                      id="feed-application-input"
+                      className="feed-input"
+                      value={newPost.application}
+                      onChange={(event) => setNewPost({ ...newPost, application: event.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="field-label" htmlFor="feed-model-input">
+                      Model
+                    </label>
+                    <input
+                      id="feed-model-input"
+                      className="feed-input"
+                      value={newPost.model}
+                      onChange={(event) => setNewPost({ ...newPost, model: event.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="field-label" htmlFor="feed-thinking-input">
+                      Thinking level
+                    </label>
+                    <input
+                      id="feed-thinking-input"
+                      className="feed-input"
+                      value={newPost.thinking}
+                      onChange={(event) => setNewPost({ ...newPost, thinking: event.target.value })}
+                    />
+                  </div>
                 </div>
 
                 {newPost.source === 'release' ? (
@@ -2937,41 +2877,39 @@ export default function App() {
                   <p>
                     {selectedSites.length > 0
                       ? 'No entries match the selected sites right now.'
-                      : view === 'releases'
-                      ? 'No release notes yet.'
-                      : view === 'manual'
-                        ? 'No manual entries yet.'
-                        : 'The stream is quiet right now.'}
+                      : 'The stream is quiet right now.'}
                   </p>
                 </motion.div>
               ) : (
-                groupedItems.map((group) => (
-                  <motion.article
-                    key={group.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 16 }}
-                    className={`feed-card ${group.repo ? 'feed-card--github' : ''} ${
-                      !group.repo && group.items[0]?.tint_color ? 'feed-card--tinted' : ''
-                    }`}
-                    style={!group.repo ? getEntryTintStyle(group.items[0]) : undefined}
-                  >
-                    {group.repo ? (
-                      <div>
-                        <div className="feed-card-head">
-                          <div className="feed-source-tag">
-                            {getSourceIcon(group.source)}
-                            <span>{group.repo}</span>
-                          </div>
-                          <div className="feed-time">
-                            <Clock size={12} />
-                            <span>{formatDate(group.created_at)}</span>
+                groupedItems.map(({ id, first, rows, ticket }) => {
+                  return (
+                    <motion.article
+                      key={id}
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 16 }}
+                      className={first.repo ? 'feed-card feed-card--github' : 'feed-card'}
+                    >
+                      {ticket ? (
+                        <div className="github-row">
+                          {renderTicketHeading(ticket, rows.flatMap(row => row.items))}
+                          <div className="github-action">
+                            {rows.map(({ id, items: [entry] }, index) => (
+                              <span key={id}>
+                                {index > 0 && ', '}
+                                <a href={entry.url || undefined} target="_blank" rel="noreferrer"
+                                  className="entry-title-link" title={entry.title}>
+                                  {githubAction(entry.title)}
+                                </a>
+                              </span>
+                            ))}
                           </div>
                         </div>
-                        <div className="subfeed-list">
-                          <div className="subfeed-item">
-                            <div className="subfeed-head">
-                              <h3>
+                      ) : rows.map(group => group.repo ? (
+                        <div key={group.id} className="subfeed-item">
+                          <div className="subfeed-head">
+                            <div className="entry-heading">
+                              <h3 title={group.items[0].title}>
                                 {group.items.length > 1 ? (
                                   <button
                                     type="button"
@@ -2979,96 +2917,51 @@ export default function App() {
                                     onClick={() => toggleExpandedGitHubGroup(group.id)}
                                     aria-expanded={expandedGitHubGroups.includes(group.id)}
                                   >
-                                    <span>
-                                      {cleanGitHubTitle(group.items[0].title, group.repo || '')} ({group.items.length})
-                                    </span>
+                                    <span>{githubAction(group.items[0].title)}</span>
                                     {expandedGitHubGroups.includes(group.id) ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                                   </button>
                                 ) : group.items[0].url ? (
                                   <a href={group.items[0].url} target="_blank" rel="noreferrer" className="entry-title-link">
-                                    {cleanGitHubTitle(group.items[0].title, group.repo || '')}
+                                    {githubAction(group.items[0].title)}
                                   </a>
-                                ) : (
-                                  <>{cleanGitHubTitle(group.items[0].title, group.repo || '')}</>
-                                )}
+                                ) : githubAction(group.items[0].title)}
                               </h3>
-                              <div className="feed-time">
-                                <span>{formatDate(group.items[0].created_at)}</span>
-                                {group.items[0].url && (
-                                  <a href={group.items[0].url} target="_blank" rel="noreferrer" className="icon-link">
-                                    <ExternalLink size={12} />
-                                  </a>
-                                )}
-                              </div>
+                              <EntryBadges item={group.items[0]} />
                             </div>
-
-                            {group.items.length > 1 ? (
-                              <>
-                                <p className="group-summary">
-                                  {group.items.length} similar entries combined from{' '}
-                                  {formatDate(group.items[group.items.length - 1].created_at)} to {formatDate(group.items[0].created_at)}.
-                                </p>
-                                <AnimatePresence initial={false}>
-                                  {expandedGitHubGroups.includes(group.id) && (
-                                    <motion.div
-                                      initial={{ opacity: 0, height: 0 }}
-                                      animate={{ opacity: 1, height: 'auto' }}
-                                      exit={{ opacity: 0, height: 0 }}
-                                      transition={{ duration: 0.18 }}
-                                      className="github-group-list"
-                                    >
-                                      {group.items.map((entry) => (
-                                        <div key={entry.id} className="github-group-list-item">
-                                          <div className="github-group-list-title">
-                                            {entry.url ? (
-                                              <a href={entry.url} target="_blank" rel="noreferrer" className="entry-title-link">
-                                                {cleanGitHubTitle(entry.title, group.repo || '')}
-                                              </a>
-                                            ) : (
-                                              <span>{cleanGitHubTitle(entry.title, group.repo || '')}</span>
-                                            )}
-                                            {getGitHubEntryDetail(entry) && (
-                                              <span className="github-group-list-detail"> — {getGitHubEntryDetail(entry)}</span>
-                                            )}
-                                          </div>
-                                          <div className="feed-time github-group-list-time">
-                                            <span>{formatDate(entry.created_at)}</span>
-                                            {entry.url && (
-                                              <a href={entry.url} target="_blank" rel="noreferrer" className="icon-link">
-                                                <ExternalLink size={12} />
-                                              </a>
-                                            )}
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </motion.div>
-                                  )}
-                                </AnimatePresence>
-                              </>
-                            ) : (
-                              group.items[0].content && (
-                                <div
-                                  className="feed-html"
-                                  dangerouslySetInnerHTML={{ __html: formatFeedContentHtml(group.items[0]) }}
-                                />
-                              )
-                            )}
+                            <div className="feed-time">{renderEntryDate(group.items[0])}</div>
                           </div>
+                          {group.items.length > 1 && expandedGitHubGroups.includes(group.id) ? (
+                            <div className="github-group-list">
+                              {group.items.map(entry => (
+                                <div key={entry.id} className="github-group-list-item">
+                                  <div className="entry-heading">
+                                    <a href={entry.url || undefined} title={entry.title} target="_blank" rel="noreferrer" className="entry-title-link">
+                                      {githubAction(entry.title)}
+                                    </a>
+                                  </div>
+                                  <div className="feed-time">{renderEntryDate(entry)}</div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
-                      </div>
-                    ) : (
-                      group.items.map((item) => renderFeedEntry(item))
-                    )}
-                  </motion.article>
-                ))
+                      ) : renderFeedEntry(group.items[0]))}
+                    </motion.article>
+                  );
+                })
               )}
             </AnimatePresence>
           </section>
         )}
       </main>
-      <footer className="site-footer" aria-label="Site footer">
-        <span>© 2026 <a href="https://jeffersonwm.com">Jefferson Williams</a>. All rights reserved.</span>
-        <a href="https://github.com/wmjefferson" target="_blank" rel="noreferrer">GitHub.</a>
+      <footer className="bottom-links" aria-label="Site links">
+        <a className="personal-link" href="/">Home</a>
+        <a className="personal-link" href="/project-activity/">Project Activity</a>
+        <a className="personal-link" href="/account/">Account</a>
+        <a className="personal-link" href="/privacy/">Privacy</a>
+        <a className="personal-link" href="https://wmjefferson.com" target="_blank" rel="noopener noreferrer">
+          William Jefferson
+        </a>
         <div id="analytics-consent"></div>
       </footer>
     </div>

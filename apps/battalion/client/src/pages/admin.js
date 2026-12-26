@@ -1,7 +1,7 @@
 // ─── Batallion Admin Page — Main Gameplay Hub ───────────────────────
 
 import { auth, player as playerApi, tasks as tasksApi, habits as habitsApi, mood as moodApi, minigames as minigamesApi, actions as actionsApi, emotions as emotionsApi } from '../utils/api.js';
-import { navigate, showToast, registerInterval, showLoading, hideLoading } from '../main.js';
+import { navigate, showToast, registerInterval, showLoading, hideLoading, applyAccountLink } from '../main.js';
 
 // ─── State ──────────────────────────────────────────────────────────
 
@@ -13,6 +13,7 @@ let currentMood = 'okay';
 let actionsList = [];
 let actionsFilter = 'all';
 let actionLogList = [];
+let activityNoticesList = [];
 let categoriesList = [];
 let emotionCategories = [];
 let emotionsList = [];
@@ -139,60 +140,51 @@ export async function renderAdmin(container) {
     <!-- Status Bar -->
     <div class="status-bar">
       <div class="status-bar__inner">
-        <div class="status-bar__player">
-          <span class="status-bar__name" id="sb-name">Hero</span>
-          <span class="status-bar__level" id="sb-level">Lv 1</span>
-        </div>
-
-        <!-- Account Switcher & Central Auth Badge (Left of Stats) -->
-        <div id="sb-user-switcher-container" style="display:inline-flex; align-items:center; gap:6px;"></div>
-
-        <div class="status-bar__bars">
-          <div class="status-bar__bar-group">
-            <div class="status-bar__bar-label">
-              <span>❤️ HP</span><span id="sb-hp-text">0/0</span>
-            </div>
-            <div class="progress-bar progress-bar--sm">
-              <div class="progress-bar__fill progress-bar__fill--hp" id="sb-hp-bar" style="width:0%"></div>
-            </div>
-          </div>
-          <div class="status-bar__bar-group">
-            <div class="status-bar__bar-label">
-              <span>🍏 Health Lv <span id="sb-health-level">1</span></span><span id="sb-health-xp-text">0/0</span>
-            </div>
-            <div class="progress-bar progress-bar--sm">
-              <div class="progress-bar__fill" id="sb-health-xp-bar" style="background:#10b981; width:0%"></div>
-            </div>
-          </div>
-          <div class="status-bar__bar-group">
-            <div class="status-bar__bar-label">
-              <span>⚡ XP</span><span id="sb-xp-text">0/0</span>
-            </div>
-            <div class="progress-bar progress-bar--sm">
-              <div class="progress-bar__fill progress-bar__fill--xp" id="sb-xp-bar" style="width:0%"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="status-bar__gold" id="sb-gold">💰 0</div>
         <div class="status-bar__mood" id="sb-mood">😐</div>
+        <div class="status-bar__rows">
+          <div class="status-bar__row status-bar__row--top">
+            <a class="status-bar__name" id="sb-account" href="https://jeffersonwm.com/account/" target="_blank" rel="noopener" title="Open Account">Account</a>
+            <div class="status-bar__actions">
+              <button class="btn btn--ghost btn--sm" id="btn-public" title="Public View">🌍 Public</button>
+              <button class="btn btn--ghost btn--sm" id="btn-editor" title="Data Editor">📝 Data Editor</button>
+              <button class="btn btn--ghost btn--sm" id="btn-settings" title="Settings">⚙️ Settings</button>
+              <button class="btn btn--ghost btn--sm" id="btn-logout" title="Sign Out">Sign Out</button>
+            </div>
+          </div>
 
-        <div class="status-bar__actions">
-          <button class="btn btn--ghost btn--sm" id="btn-refresh" title="Refresh">🔄</button>
-          <select id="select-reset" title="Reset options" style="font-size:12px; padding:2px 4px; cursor:pointer; border:1px solid #ddd;">
-            <option value="" disabled selected>🔁 Reset...</option>
-            <option value="daily">Reset Daily</option>
-            <option value="1hour">Revert Last 1 Hour</option>
-            <option value="6hours">Revert Last 6 Hours</option>
-            <option value="3days">Clear Last 3 Days</option>
-            <option value="all">Clear All</option>
-          </select>
-          <label style="font-size:11px; cursor:pointer; display:flex; align-items:center; gap:3px;" title="Also undo XP, gold, and stat changes from that period">
-            <input type="checkbox" id="chk-revert-stats" /> revert stats
-          </label>
-          <button class="btn btn--ghost btn--sm" id="btn-public" title="Public View">🌍 Public</button>
-          <button class="btn btn--ghost btn--sm" id="btn-settings" title="Settings">⚙️ Settings</button>
-          <button class="btn btn--ghost btn--sm" id="btn-logout" title="Sign Out">Sign Out</button>
+          <div class="status-bar__row status-bar__row--bottom">
+            <div class="status-bar__player">
+              <span class="status-bar__rank" id="sb-rank">Hero</span>
+              <span class="status-bar__level" id="sb-level">Lv 1</span>
+            </div>
+            <div class="status-bar__bars">
+              <div class="status-bar__bar-group">
+                <div class="status-bar__bar-label">
+                  <span>❤️ HP</span><span id="sb-hp-text">0/0</span>
+                </div>
+                <div class="progress-bar progress-bar--sm">
+                  <div class="progress-bar__fill progress-bar__fill--hp" id="sb-hp-bar" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="status-bar__bar-group">
+                <div class="status-bar__bar-label">
+                  <span>🍏 Health Lv <span id="sb-health-level">1</span></span><span id="sb-health-xp-text">0/0</span>
+                </div>
+                <div class="progress-bar progress-bar--sm">
+                  <div class="progress-bar__fill" id="sb-health-xp-bar" style="background:#10b981; width:0%"></div>
+                </div>
+              </div>
+              <div class="status-bar__bar-group">
+                <div class="status-bar__bar-label">
+                  <span>⚡ XP</span><span id="sb-xp-text">0/0</span>
+                </div>
+                <div class="progress-bar progress-bar--sm">
+                  <div class="progress-bar__fill progress-bar__fill--xp" id="sb-xp-bar" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="status-bar__gold" id="sb-gold">💰 0</div>
+          </div>
         </div>
       </div>
     </div>
@@ -205,8 +197,9 @@ export async function renderAdmin(container) {
 
       <!-- Mood Section -->
       <div class="section mood-section" id="mood-section">
-        <div class="section__header" style="justify-content:center">
-          <h2 class="section__title">🎭 How are you feeling?</h2>
+        <div class="mood-note">
+          <input class="form-input" type="text" id="mood-note-input" placeholder="What are you doing?" autocomplete="off" />
+          <div id="what-doing-autocomplete" class="doing-autocomplete" hidden></div>
         </div>
 
         <div class="mood-buttons" id="mood-buttons">
@@ -252,25 +245,23 @@ export async function renderAdmin(container) {
           </button>
         </div>
 
-        <div class="mood-note">
-          <input class="form-input" type="text" id="mood-note-input" placeholder="How are you feeling? (optional note)" />
-        </div>
-
         <p class="mood-modifier" id="mood-modifier">XP Modifier: +0%</p>
       </div>
 
       <!-- Emotion Picker Section -->
-      <div class="section section--wide accordion section--collapsed" id="emotion-section">
+      <div class="section accordion section--collapsed" id="emotion-section">
         <div class="section__header accordion__header">
           <div class="accordion__meta">
             <span id="emotion-count" class="accordion__count">0</span>
           </div>
           <div class="accordion__title-group">
-            <h2 class="section__title">💭 How I Feel <span class="accordion__icon">▼</span></h2>
-            <span id="current-emotion-badge" class="accordion__badge">None set</span>
+            <h2 class="section__title">How am I Feeling <span class="accordion__icon">▼</span></h2>
           </div>
           <div class="accordion__controls">
             <input class="form-input accordion__search" type="text" id="emotion-search" placeholder="🔍 Search emotions..." />
+          </div>
+          <div class="accordion__status">
+            <span id="current-emotion-badge" class="accordion__badge">None set</span>
           </div>
         </div>
 
@@ -294,14 +285,17 @@ export async function renderAdmin(container) {
       </div>
 
       <!-- Actions Section (RPG System) -->
-      <div class="section section--wide accordion section--collapsed" id="actions-section">
+      <div class="section accordion section--collapsed" id="actions-section">
         <div class="section__header accordion__header">
           <div class="accordion__title-group">
-            <h2 class="section__title">▸ Actions <span class="accordion__icon">▼</span></h2>
+            <h2 class="section__title">What am I Doing <span class="accordion__icon">▼</span></h2>
             <span id="actions-count" class="accordion__count"></span>
           </div>
           <div class="accordion__controls">
             <input class="form-input accordion__search" type="text" id="action-search" placeholder="🔍 Search actions..." />
+          </div>
+          <div class="accordion__status">
+            <span id="current-action-badge" class="accordion__badge">None yet</span>
           </div>
         </div>
 
@@ -337,11 +331,9 @@ export async function renderAdmin(container) {
             <span id="tasks-count" class="accordion__count">0</span>
           </div>
           <div class="accordion__title-group">
-            <h2 class="section__title">⚔️ Daily Quests <span class="accordion__icon">▼</span></h2>
+            <h2 class="section__title">Daily Quests <span class="accordion__icon">▼</span></h2>
           </div>
-          <div class="accordion__controls">
-            <button class="btn btn--primary btn--sm" id="btn-add-task">+ New Quest</button>
-          </div>
+          <div class="accordion__controls"></div>
         </div>
 
         <div class="accordion__content">
@@ -362,25 +354,34 @@ export async function renderAdmin(container) {
       </div>
 
       <!-- Habits Section -->
-      <div class="section" id="habits-section">
-        <div class="section__header">
-          <h2 class="section__title">🌿 Habits</h2>
-          <button class="btn btn--primary btn--sm" id="btn-add-habit">+ New Habit</button>
+      <div class="section accordion" id="habits-section">
+        <div class="section__header accordion__header">
+          <div class="accordion__meta">
+            <span id="habits-count" class="accordion__count">0</span>
+          </div>
+          <div class="accordion__title-group">
+            <h2 class="section__title">🌿 Habits</h2>
+          </div>
+          <div class="accordion__controls">
+            <button class="btn btn--primary btn--sm" id="btn-add-habit">+ New Habit</button>
+          </div>
         </div>
 
-        <div class="habits-grid" id="habits-grid">
-          <div>
-            <div class="habits-column__title">🟢 Good Habits</div>
-            <div class="habits-list" id="habits-positive"></div>
-          </div>
-          <div>
-            <div class="habits-column__title">🔴 Bad Habits</div>
-            <div class="habits-list" id="habits-negative"></div>
+        <div class="accordion__content">
+          <div class="habits-grid" id="habits-grid">
+            <div>
+              <div class="habits-column__title">🟢 Good Habits</div>
+              <div class="habits-list" id="habits-positive"></div>
+            </div>
+            <div>
+              <div class="habits-column__title">🔴 Bad Habits</div>
+              <div class="habits-list" id="habits-negative"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- Mini-Games Section -->
+      ${/* Mini-Games Section (commented out)
       <div class="section" id="games-section">
         <div class="section__header">
           <h2 class="section__title">🎮 Mini-Games</h2>
@@ -407,18 +408,23 @@ export async function renderAdmin(container) {
           </div>
         </div>
       </div>
+      */ ''}
 
       <!-- Activity Log (Admin) -->
-      <div class="section" id="admin-log-section">
-        <div class="section__header" style="display:flex; justify-content:space-between; align-items:center;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <h2 class="section__title">📋 Activity Log</h2>
-            <span id="log-count" style="font-size:12px; opacity:0.6"></span>
+      <div class="section accordion" id="admin-log-section">
+        <div class="section__header accordion__header">
+          <div class="accordion__meta">
+            <span id="log-count" class="accordion__count">0</span>
           </div>
-          <button class="btn btn--ghost btn--sm" id="btn-export-log-admin" title="Export Activity Log to JSON">⬇ Export JSON</button>
+          <div class="accordion__title-group">
+            <h2 class="section__title">📋 Activity Log</h2>
+          </div>
+          <div class="accordion__controls"></div>
         </div>
-        <div id="admin-log-list" style="max-height:400px; overflow-y:auto;">
-          <span style="opacity:0.5">Loading log...</span>
+        <div class="accordion__content">
+          <div id="admin-log-list" style="max-height:400px; overflow-y:auto;">
+            <span style="opacity:0.5">Loading log...</span>
+          </div>
         </div>
       </div>
 
@@ -431,52 +437,10 @@ export async function renderAdmin(container) {
   setupAccordionShell();
   attachEventListeners();
   
-  // ─── Setup User Switcher for Owner & Central Auth Status ───
+  // ─── Link Username in Top Banner to Auth (Admin/Owner) or JeffWM Account (User) ───
   try {
     const authCheck = await auth.check().catch(() => ({ authenticated: false }));
-    const switcherContainer = document.getElementById('sb-user-switcher-container');
-    if (switcherContainer && authCheck.authenticated) {
-      let switcherHtml = '';
-      if (authCheck.isOwner) {
-        const users = await auth.getUsers().catch(() => []);
-        const activeId = authCheck.actingPlayer?.id || authCheck.player?.id;
-        if (users.length > 0) {
-          switcherHtml = `
-            <select id="sb-user-switcher" title="Switch User Context" style="font-size:12px; padding:3px 8px; cursor:pointer; border:1px solid #a855f7; background:#faf5ff; color:#6b21a8; font-weight:600; border-radius:4px; max-width:210px;">
-              <option value="">👤 My Account (${authCheck.player.username})</option>
-              <optgroup label="Accounts & Templates">
-                ${users.filter(u => u.id !== authCheck.player.id).map(u => `
-                  <option value="${u.id}" ${activeId === u.id ? 'selected' : ''}>
-                    ${u.is_master_template ? '⚙️ [Template] ' : '👤 '}${u.username} (${u.role})
-                  </option>
-                `).join('')}
-              </optgroup>
-            </select>
-          `;
-        }
-      }
-
-      // Central Auth status pill
-      const isCentralAuth = authCheck.authSource === 'central_auth';
-      const authPill = isCentralAuth
-        ? `<a href="https://auth.jeffersonwm.com/home" target="_blank" title="Authenticated via Central Auth (Click to open Auth Home)" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:2px 7px; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; border-radius:12px; text-decoration:none; font-weight:600; white-space:nowrap;"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10b981;"></span> Central Auth</a>`
-        : `<span title="Local account session" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:2px 7px; background:#f3f4f6; color:#4b5563; border:1px solid #e5e7eb; border-radius:12px; font-weight:500; white-space:nowrap;"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#9ca3af;"></span> Local</span>`;
-
-      switcherContainer.innerHTML = `${switcherHtml}${authPill}`;
-
-      document.getElementById('sb-user-switcher')?.addEventListener('change', async (e) => {
-        const val = e.target.value;
-        showLoading();
-        try {
-          await auth.switchUser(val ? Number(val) : null);
-          showToast('Switching active account context...', 'info');
-          window.location.reload();
-        } catch (err) {
-          hideLoading();
-          showToast('Failed to switch user: ' + err.message, 'error');
-        }
-      });
-    }
+    applyAccountLink(document.getElementById('sb-account'), authCheck);
 
     if (authCheck.isActing) {
       const bannerContainer = document.getElementById('acting-user-banner-container');
@@ -511,17 +475,35 @@ export async function renderAdmin(container) {
 
 function setupAccordionShell() {
   configureAccordionSection('emotion-section', {
-    titleText: '💭 How I Feel',
+    titleText: 'How am I Feeling',
     countId: 'emotion-count',
     searchResultsId: 'emotion-search-results',
-    ariaLabel: 'Toggle How I Feel'
+    ariaLabel: 'Toggle How am I Feeling'
   });
 
   configureAccordionSection('actions-section', {
-    titleText: 'Actions',
+    titleText: 'What am I Doing',
     countId: 'actions-count',
     searchResultsId: 'action-search-results',
-    ariaLabel: 'Toggle Actions'
+    ariaLabel: 'Toggle What am I Doing'
+  });
+
+  configureAccordionSection('tasks-section', {
+    titleText: 'Daily Quests',
+    countId: 'tasks-count',
+    ariaLabel: 'Toggle Daily Quests'
+  });
+
+  configureAccordionSection('habits-section', {
+    titleText: '🌿 Habits',
+    countId: 'habits-count',
+    ariaLabel: 'Toggle Habits'
+  });
+
+  configureAccordionSection('admin-log-section', {
+    titleText: '📋 Activity Log',
+    countId: 'log-count',
+    ariaLabel: 'Toggle Activity Log'
   });
 }
 
@@ -571,8 +553,8 @@ function configureAccordionSection(sectionId, { titleText, countId, searchResult
     toggle.appendChild(icon);
   }
 
-  let searchResults = section.querySelector(`#${searchResultsId}`);
-  if (!searchResults) {
+  let searchResults = searchResultsId ? section.querySelector(`#${searchResultsId}`) : null;
+  if (searchResultsId && !searchResults) {
     searchResults = document.createElement('div');
     searchResults.id = searchResultsId;
     searchResults.className = 'accordion__search-results';
@@ -636,12 +618,13 @@ function renderGroupedAccordionMarkup(entries, getCategoryLabel, getCategoryMeta
 
 async function loadAllData() {
   try {
-    const [p, t, h, acts, logs, emoCats, emoCurrent, allEmos] = await Promise.all([
+    const [p, t, h, acts, logs, notices, emoCats, emoCurrent, allEmos] = await Promise.all([
       playerApi.get(),
       tasksApi.getAll(),
       habitsApi.getAll(),
       actionsApi.getAll(),
       actionsApi.getLog(100),
+      playerApi.getActivity(50).catch(() => []),
       emotionsApi.getCategories().catch(() => []),
       emotionsApi.getCurrent().catch(() => ({ emotion: null })),
       emotionsApi.getAll().catch(() => [])
@@ -652,7 +635,8 @@ async function loadAllData() {
     habitsList = h || [];
     actionsList = acts || [];
     actionLogList = logs || [];
-    currentMood = playerData.currentMood || 'okay';
+    activityNoticesList = Array.isArray(notices) ? notices : [];
+    currentMood = playerData.current_mood || playerData.currentMood || 'okay';
     emotionCategories = emoCats || [];
     emotionsList = allEmos || [];
     currentEmotion = emoCurrent?.emotion ? emoCurrent : null;
@@ -683,19 +667,21 @@ async function loadAllData() {
 function updateStatusBar() {
   const p = playerData;
 
-  const nameEl = document.getElementById('sb-name');
+  const rankEl = document.getElementById('sb-rank');
+  const accountEl = document.getElementById('sb-account');
   const levelEl = document.getElementById('sb-level');
   const goldEl = document.getElementById('sb-gold');
   const moodEl = document.getElementById('sb-mood');
 
-  if (nameEl) nameEl.textContent = p.name || 'Hero';
+  if (rankEl) rankEl.textContent = p.title || 'Recruit';
+  if (accountEl && p.username) accountEl.textContent = p.username;
   if (levelEl) {
     levelEl.textContent = `Lv ${p.level || 1}`;
     levelEl.classList.add('anim-pulse');
     setTimeout(() => levelEl.classList.remove('anim-pulse'), 400);
   }
   if (goldEl) goldEl.textContent = `💰 ${p.gold || 0}`;
-  if (moodEl) moodEl.textContent = getMoodEmoji(p.currentMood);
+  if (moodEl) moodEl.textContent = getMoodEmoji(p.current_mood || p.currentMood);
 
   // HP
   const hp = p.hp || 0, maxHp = p.max_hp || 100;
@@ -796,6 +782,8 @@ function renderTasks() {
 function renderHabits() {
   const posEl = document.getElementById('habits-positive');
   const negEl = document.getElementById('habits-negative');
+  const countEl = document.getElementById('habits-count');
+  if (countEl) countEl.textContent = `${habitsList.length}`;
   if (!posEl || !negEl) return;
 
   const positive = habitsList.filter(h => h.type === 'positive');
@@ -830,11 +818,29 @@ function renderHabitCard(h) {
 
 // ─── Actions Rendering ─────────────────────────────────────────────
 
+function updateActionBadge(label) {
+  const badgeEl = document.getElementById('current-action-badge');
+  if (!badgeEl) return;
+  if (label) {
+    badgeEl.textContent = label;
+    badgeEl.title = label;
+    badgeEl.style.background = '#ecfdf5';
+    badgeEl.style.color = '#065f46';
+  } else {
+    badgeEl.textContent = 'None yet';
+    badgeEl.title = 'None yet';
+    badgeEl.style.background = '#f1f5f9';
+    badgeEl.style.color = '#94a3b8';
+  }
+}
+
 function renderActions() {
   const grid = document.getElementById('actions-grid');
   const countEl = document.getElementById('actions-count');
   const tabsEl = document.getElementById('actions-filter-tabs');
   if (!grid) return;
+
+  updateActionBadge(actionLogList[0]?.action_label || null);
 
   const searchResultsEl = document.getElementById('action-search-results');
 
@@ -994,14 +1000,41 @@ function renderAdminLog() {
   const countEl = document.getElementById('log-count');
   if (!listEl) return;
 
-  if (countEl) countEl.textContent = `${actionLogList.length} entries`;
+  const entries = [
+    ...actionLogList.map(log => ({
+      kind: 'action',
+      timeMs: new Date(log.performed_at).getTime() || 0,
+      item: log
+    })),
+    ...activityNoticesList.map(notice => ({
+      kind: 'notice',
+      timeMs: new Date(notice.created_at).getTime() || 0,
+      item: notice
+    }))
+  ].sort((a, b) => b.timeMs - a.timeMs);
 
-  if (actionLogList.length === 0) {
+  if (countEl) countEl.textContent = `${entries.length}`;
+
+  if (entries.length === 0) {
     listEl.innerHTML = '<div style="opacity:0.5; padding:8px 0;">No actions logged yet.</div>';
     return;
   }
 
-  listEl.innerHTML = actionLogList.map(log => {
+  listEl.innerHTML = entries.map(entry => {
+    if (entry.kind === 'notice') {
+      const n = entry.item;
+      const time = timeAgo(n.created_at);
+      const rawMsg = String(n.message || '');
+      const icon = n.icon || '🗑️';
+      const displayMsg = rawMsg.startsWith(icon) ? rawMsg.slice(icon.length).trim() : rawMsg;
+      return `<div style="display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid #eee; font-size:12px; color:#64748b;" data-notice-id="${n.id}">
+        <span style="opacity:0.65; min-width:60px;">${time}</span>
+        <span>${icon}</span>
+        <span style="font-style:italic; flex:1;">${displayMsg}</span>
+      </div>`;
+    }
+
+    const log = entry.item;
     const deltas = [];
     if (log.energy_delta) deltas.push(`⚡${log.energy_delta > 0 ? '+' : ''}${log.energy_delta}`);
     if (log.health_delta) deltas.push(`❤${log.health_delta > 0 ? '+' : ''}${log.health_delta}`);
@@ -1070,11 +1103,14 @@ function renderEmotionPicker() {
   // Update current emotion badge
   if (badgeEl) {
     if (currentEmotion?.emotion) {
-      badgeEl.textContent = `${currentEmotion.emotion} (${currentEmotion.category_label || currentEmotion.category_id})`;
+      const badgeText = `${currentEmotion.emotion} (${currentEmotion.category_label || currentEmotion.category_id})`;
+      badgeEl.textContent = badgeText;
+      badgeEl.title = badgeText;
       badgeEl.style.background = '#f3f0ff';
       badgeEl.style.color = '#7c3aed';
     } else {
       badgeEl.textContent = 'None set';
+      badgeEl.title = 'None set';
       badgeEl.style.background = '#f1f5f9';
       badgeEl.style.color = '#94a3b8';
     }
@@ -1357,7 +1393,9 @@ async function handleActionSelection(e) {
     const result = await actionsApi.perform(actionId);
     const xp = result?.xpEarned || 0;
     const gold = result?.goldEarned || 0;
-    let msg = `${result?.action || 'Action'} done!`;
+    const label = result?.action || btn.textContent.trim() || 'Action';
+    updateActionBadge(label);
+    let msg = `${label} done!`;
     if (xp) msg += ` ⚡+${xp} XP`;
     if (gold) msg += ` 💰+${gold} G`;
     showToast(msg, 'success');
@@ -1400,73 +1438,8 @@ function attachEventListeners() {
 
   // ─── Navigation ───────────────────────────────────────────────
   document.getElementById('btn-public')?.addEventListener('click', () => navigate('#dashboard'));
+  document.getElementById('btn-editor')?.addEventListener('click', () => navigate('#editor'));
   document.getElementById('btn-settings')?.addEventListener('click', () => navigate('#settings'));
-
-  // ─── Refresh ────────────────────────────────────────────────
-  document.getElementById('btn-refresh')?.addEventListener('click', () => {
-    loadAllData();
-    showToast('Data refreshed', 'info');
-  });
-
-  // ─── Export Activity Log ────────────────────────────────────
-  document.getElementById('btn-export-log-admin')?.addEventListener('click', async () => {
-    try {
-      showToast('Exporting log...', 'info');
-      const data = await actionsApi.exportLog({ type: 'all', timeframe: 'all' });
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `battalion_log_${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
-      showToast('Exported JSON log (logged to Auth)', 'success');
-    } catch (err) {
-      showToast('Export failed: ' + err.message, 'error');
-    }
-  });
-
-  // ─── Reset Dropdown ──────────────────────────────────────────
-  document.getElementById('select-reset')?.addEventListener('change', async (e) => {
-    const mode = e.target.value;
-    if (!mode) return;
-
-    const revertStats = document.getElementById('chk-revert-stats')?.checked || false;
-    const labels = { 
-      daily: 'daily tasks', 
-      '1hour': 'last 1 hour', 
-      '6hours': 'last 6 hours', 
-      '3days': 'last 3 days', 
-      all: 'everything' 
-    };
-    
-    if (mode === 'all' && !confirm('Clear ALL data? This cannot be undone.')) {
-      e.target.value = '';
-      return;
-    }
-
-    try {
-      if (mode === 'daily') {
-        await tasksApi.resetDaily();
-      } else if (mode === '1hour' || mode === '6hours' || mode === '3days' || mode === 'all') {
-        const _isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        const _apiBase = _isDev ? '' : 'https://api-battalion.jeffersonwm.com';
-        // 1hour and 6hours imply reverting stats automatically
-        const forceRevert = (mode === '1hour' || mode === '6hours') ? 'true' : revertStats;
-        const res = await fetch(`${_apiBase}/api/tasks/clear?mode=${mode}&revert_stats=${forceRevert}`, { method: 'POST', credentials: 'include' });
-        if (!res.ok) throw new Error('Clear failed');
-      }
-      const extra = (revertStats || mode === '1hour' || mode === '6hours') ? ' (stats reverted)' : '';
-      showToast(`Reset ${labels[mode]}${extra}!`, 'info');
-      await loadAllData();
-    } catch (err) {
-      showToast('Reset failed: ' + err.message, 'error');
-    }
-
-    e.target.value = '';
-    if (document.getElementById('chk-revert-stats')) document.getElementById('chk-revert-stats').checked = false;
-  });
 
   // ─── Undo Single Action Log ─────────────────────────────────
   document.getElementById('admin-log-list')?.addEventListener('click', async (e) => {
@@ -1596,7 +1569,9 @@ function attachEventListeners() {
       const result = await actionsApi.perform(actionId);
       const xp = result?.xpEarned || 0;
       const gold = result?.goldEarned || 0;
-      let msg = `${result?.action || 'Action'} done!`;
+      const label = result?.action || btn.textContent.trim() || 'Action';
+      updateActionBadge(label);
+      let msg = `${label} done!`;
       if (xp) msg += ` ⚡+${xp} XP`;
       if (gold) msg += ` 💰+${gold} G`;
       showToast(msg, 'success');
@@ -1673,9 +1648,6 @@ function attachEventListeners() {
     }
   });
 
-  // ─── Add Task Button ────────────────────────────────────────
-  document.getElementById('btn-add-task')?.addEventListener('click', () => showTaskModal());
-
   // ─── Habit Log (event delegation) ───────────────────────────
   container.addEventListener('click', async (e) => {
     const btn = e.target.closest('.habit-log-btn');
@@ -1716,23 +1688,23 @@ function attachEventListeners() {
     if (!btn) return;
 
     const moodVal = btn.dataset.mood;
-    const note = document.getElementById('mood-note-input')?.value || '';
 
     try {
-      await moodApi.log(moodVal, note);
+      await moodApi.log(moodVal, '');
       currentMood = moodVal;
       updateMoodUI();
       const sbMood = document.getElementById('sb-mood');
       if (sbMood) { sbMood.textContent = getMoodEmoji(moodVal); sbMood.classList.add('anim-pulse'); setTimeout(() => sbMood.classList.remove('anim-pulse'), 400); }
       showToast(`Mood set to ${moodVal} ${getMoodEmoji(moodVal)}`, 'info');
-      const noteInput = document.getElementById('mood-note-input');
-      if (noteInput) noteInput.value = '';
     } catch (err) {
       showToast('Failed to set mood: ' + err.message, 'error');
     }
   });
 
-  // ─── Mini-Game Play Buttons ─────────────────────────────────
+  // ─── "What are you doing?" Enter Commit + Draft Autocomplete ──
+  setupWhatDoingInput();
+
+  /* ─── Mini-Game Play Buttons (commented out) ─────────────────
   document.getElementById('games-grid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-game]');
     if (!btn) return;
@@ -1742,6 +1714,7 @@ function attachEventListeners() {
     else if (game === 'speedtype') startSpeedTypeGame();
     else if (game === 'trivia') startTriviaGame();
   });
+  */
 
   // ─── Accordion Toggles ──────────────────────────────────────
   container.addEventListener('click', (e) => {
@@ -1953,8 +1926,8 @@ function closeModal(modalContainer) {
   if (modalContainer) modalContainer.innerHTML = '';
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// MINI-GAMES
+/* ═══════════════════════════════════════════════════════════════════
+// MINI-GAMES (commented out)
 // ═══════════════════════════════════════════════════════════════════
 
 // ─── Memory Match ───────────────────────────────────────────────────
@@ -2312,4 +2285,193 @@ function resetGameCard(elementId, icon, title, desc, gameKey) {
     <p class="game-card__desc">${desc}</p>
     <button class="btn btn--blue btn--sm" data-game="${gameKey}">▶ Play</button>
   `;
+}
+*/
+
+// ─── "What are you doing?" Enter Commit & Draft Autocomplete ────────
+
+function setupWhatDoingInput() {
+  const input = document.getElementById('mood-note-input');
+  const dropdown = document.getElementById('what-doing-autocomplete');
+  if (!input || !dropdown) return;
+
+  let suggestions = [];
+  let activeIdx = -1;
+  let debounceTimer = null;
+  let lastRequestId = 0;
+
+  const esc = (s) => String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  function formatDeltas(a) {
+    const parts = [];
+    if (a.energy_delta) parts.push(`⚡${a.energy_delta > 0 ? '+' : ''}${a.energy_delta}`);
+    if (a.health_delta) parts.push(`❤${a.health_delta > 0 ? '+' : ''}${a.health_delta}`);
+    if (a.stress_delta) parts.push(`😰${a.stress_delta > 0 ? '+' : ''}${a.stress_delta}`);
+    if (a.discipline_delta) parts.push(`🎯${a.discipline_delta > 0 ? '+' : ''}${a.discipline_delta}`);
+    if (a.fun_delta) parts.push(`🎮${a.fun_delta > 0 ? '+' : ''}${a.fun_delta}`);
+    if (a.money_delta) parts.push(`$${a.money_delta > 0 ? '+' : ''}${a.money_delta}`);
+    return parts.slice(0, 3).join(' ');
+  }
+
+  function hideDropdown() {
+    dropdown.hidden = true;
+    dropdown.innerHTML = '';
+    activeIdx = -1;
+  }
+
+  function renderDropdown() {
+    if (!suggestions.length) {
+      hideDropdown();
+      return;
+    }
+    dropdown.innerHTML = suggestions.map((item, idx) => {
+      const catLabel = (item.category || '').replace(/_/g, ' ');
+      const deltaStr = formatDeltas(item);
+      const draftPill = item.is_draft ? '<span class="doing-autocomplete__badge--draft">Draft</span>' : '';
+      return `
+        <div class="doing-autocomplete__item ${idx === activeIdx ? 'doing-autocomplete__item--active' : ''}" data-idx="${idx}">
+          <span>${esc(item.label)}</span>
+          <span class="doing-autocomplete__meta">
+            ${draftPill}
+            ${deltaStr ? `<span>${deltaStr}</span>` : ''}
+            <span>${esc(catLabel)}</span>
+          </span>
+        </div>
+      `;
+    }).join('');
+    dropdown.hidden = false;
+    dropdown.querySelector('.doing-autocomplete__item--active')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function performMatchedAction(item) {
+    input.disabled = true;
+    hideDropdown();
+    try {
+      const result = await actionsApi.perform(item.action_id);
+      const xp = result?.xpEarned || 0;
+      const gold = result?.goldEarned || 0;
+      const label = result?.action || item.label;
+      updateActionBadge(label);
+      let msg = `${label} done!`;
+      if (xp) msg += ` ⚡+${xp} XP`;
+      if (gold) msg += ` 💰+${gold} G`;
+      showToast(msg, 'success');
+      if (result?.leveledUp) {
+        showToast('🎉 LEVEL UP! Level ' + (result.newLevel || '??'), 'levelup');
+      }
+      if (result?.player) {
+        playerData = result.player;
+        updateStatusBar();
+      }
+      input.value = '';
+      suggestions = [];
+      loadAllData().catch(() => {});
+    } catch (err) {
+      showToast('Failed: ' + err.message, 'error');
+    } finally {
+      input.disabled = false;
+      input.focus();
+    }
+  }
+
+  async function commitManualText(rawText) {
+    const text = rawText.trim();
+    if (!text) return;
+
+    const exact = suggestions.find(s => s.label.toLowerCase() === text.toLowerCase());
+    if (exact) {
+      await performMatchedAction(exact);
+      return;
+    }
+
+    input.disabled = true;
+    hideDropdown();
+    try {
+      await actionsApi.createLog({
+        action_label: text,
+        category: 'personal',
+        apply_stats: false,
+        log_to_feed: true
+      });
+      updateActionBadge(text);
+      showToast(`Logged: ${text}`, 'success');
+      input.value = '';
+      suggestions = [];
+      loadAllData().catch(() => {});
+    } catch (err) {
+      showToast('Failed to log: ' + err.message, 'error');
+    } finally {
+      input.disabled = false;
+      input.focus();
+    }
+  }
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    clearTimeout(debounceTimer);
+    if (q.length < 3) {
+      suggestions = [];
+      hideDropdown();
+      return;
+    }
+    const reqId = ++lastRequestId;
+    debounceTimer = setTimeout(async () => {
+      try {
+        const res = await actionsApi.autocomplete(q, 20);
+        if (reqId !== lastRequestId) return;
+        suggestions = Array.isArray(res) ? res : [];
+        activeIdx = -1;
+        renderDropdown();
+      } catch (_) {
+        if (reqId === lastRequestId) hideDropdown();
+      }
+    }, 120);
+  });
+
+  input.addEventListener('keydown', async (e) => {
+    if (e.key === 'ArrowDown' && suggestions.length > 0) {
+      e.preventDefault();
+      activeIdx = (activeIdx + 1) % suggestions.length;
+      renderDropdown();
+      return;
+    }
+    if (e.key === 'ArrowUp' && suggestions.length > 0) {
+      e.preventDefault();
+      activeIdx = activeIdx <= 0 ? suggestions.length - 1 : activeIdx - 1;
+      renderDropdown();
+      return;
+    }
+    if (e.key === 'Escape') {
+      hideDropdown();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIdx >= 0 && suggestions[activeIdx]) {
+        await performMatchedAction(suggestions[activeIdx]);
+      } else {
+        await commitManualText(input.value);
+      }
+    }
+  });
+
+  dropdown.addEventListener('mousedown', (e) => {
+    const row = e.target.closest('.doing-autocomplete__item');
+    if (!row) return;
+    e.preventDefault();
+    const idx = parseInt(row.dataset.idx, 10);
+    if (suggestions[idx]) {
+      performMatchedAction(suggestions[idx]);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.mood-note')) {
+      hideDropdown();
+    }
+  });
 }
